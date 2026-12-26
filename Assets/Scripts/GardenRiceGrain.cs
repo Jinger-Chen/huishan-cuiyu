@@ -104,7 +104,7 @@ public sealed class GardenRiceGrain : MonoBehaviour
     internal void DrawPortrait(CommandBuffer buffer, Quaternion rotation, float glint)
     {
         if (goldMaterial.HasProperty("_Portrait")) goldMaterial.SetFloat("_Portrait",1);
-        if (goldMaterial.HasProperty("_Glow")) goldMaterial.SetFloat("_Glow",1f+.20f*glint);
+        if (goldMaterial.HasProperty("_Glow")) goldMaterial.SetFloat("_Glow",1f+.10f*glint);
         buffer.DrawMesh(grainMesh, Matrix4x4.TRS(Vector3.forward,rotation,Vector3.one), goldMaterial, 0, 0);
     }
 

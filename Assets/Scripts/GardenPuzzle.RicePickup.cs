@@ -10,6 +10,7 @@ public sealed partial class GardenPuzzle
     private float riceAge, riceStartSize;
     private bool riceChimed, riceFastForward;
     private Camera riceLens;
+    private GardenRiceFrost riceFrost;
     private RenderTexture ricePortrait;
     private CommandBuffer riceDraw;
     private GUIStyle riceTitle;
@@ -52,6 +53,7 @@ public sealed partial class GardenPuzzle
             RenderRice(age);
             return;
         }
+        riceFrost.SetStrength(0);
         riceDraw.Clear();
         Destroy(presentedRice.gameObject);
         presentedRice = null;
@@ -61,6 +63,8 @@ public sealed partial class GardenPuzzle
 
     private void CreateRiceLens()
     {
+        riceFrost = View.gameObject.AddComponent<GardenRiceFrost>();
+
         // A small transparent portrait, rendered only during pickups. No scene
         // layers, extra light, animation prefab or copy of the grain are needed.
         ricePortrait = new RenderTexture(384,384,16,RenderTextureFormat.ARGB32)
@@ -96,8 +100,12 @@ public sealed partial class GardenPuzzle
     private static float RiceEase(float start, float end, float age) =>
         Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,age));
 
+    private static float RiceVeil(float age) =>
+        RiceEase(0,.32f,age) * (1 - RiceEase(RiceReturns,RiceDuration,age));
+
     private void RenderRice(float age)
     {
+        riceFrost.SetStrength(RiceVeil(age));
         float reveal = RiceEase(0,RiceLands,age);
         float turn = RiceEase(.04f,1.24f,age);
         float glint = Mathf.Exp(-Mathf.Pow((age-RiceLands)*8,2));
@@ -114,7 +122,7 @@ public sealed partial class GardenPuzzle
         float age = riceAge;
         float rise = RiceEase(0,RiceLands,age);
         float home = RiceEase(RiceReturns,RiceDuration,age);
-        float veil = RiceEase(0,.32f,age) * (1 - home);
+        float veil = RiceVeil(age);
         float lettering = RiceEase(.22f,.46f,age) * (1 - RiceEase(1,1.22f,age));
         float stampIn = RiceEase(RiceLands,RiceLands+.16f,age);
         float accent = Mathf.Sin(Mathf.PI*stampIn);
@@ -133,9 +141,13 @@ public sealed partial class GardenPuzzle
             GUI.color = tint;
             GUI.DrawTexture(new Rect(pos.x-diameter*.5f,pos.y-diameter*.5f,diameter,diameter),image);
         }
-        GUI.color = new Color(.025f,.084f,.102f,.83f*veil);
-        GUI.DrawTexture(new Rect(0,0,w,h),Texture2D.whiteTexture);
-        ImageAt(riceLight,center,size*1.92f,new(1,.74f,.25f,.19f*veil));
+        if (!riceFrost.isActiveAndEnabled)
+        {
+            // Retain contrast on devices that cannot run the filter.
+            GUI.color = new Color(.025f,.084f,.102f,.83f*veil);
+            GUI.DrawTexture(new Rect(0,0,w,h),Texture2D.whiteTexture);
+        }
+        ImageAt(riceLight,center,size*1.92f,new(1,.94f,.76f,.15f*veil));
         ImageAt(ricePortrait,center,size,new(1,1,1,1-RiceEase(1.33f,RiceDuration,age)));
         if (lettering > 0)
         {
@@ -149,7 +161,7 @@ public sealed partial class GardenPuzzle
                 float light = i < count-1 ? 1 : i == count-1 ? stampIn : 0;
                 float pulse = i == count-1 ? accent : 0;
                 Vector2 mark = new(w*.5f+(i-1)*26*unit,baseline+39*unit);
-                if (pulse > 0) ImageAt(riceLight,mark,48*unit,new(1,.77f,.28f,pulse*.42f));
+                if (pulse > 0) ImageAt(riceLight,mark,48*unit,new(1,.93f,.72f,pulse*.38f));
                 ImageAt(ricePortrait,mark,(19+6*pulse)*unit,new(1,1,1,lettering*Mathf.Lerp(.25f,1,light)));
             }
         }
@@ -159,6 +171,7 @@ public sealed partial class GardenPuzzle
 
     private void DisposeRiceLens()
     {
+        if (riceFrost) Destroy(riceFrost);
         if (riceLens)
         {
             riceLens.RemoveCommandBuffer(CameraEvent.AfterForwardOpaque,riceDraw);

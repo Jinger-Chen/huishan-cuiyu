@@ -222,12 +222,12 @@ public sealed partial class GardenPuzzle
         foreach (float t in new[] { .24f,.48f,.80f,1.23f })
         {
             while (riceAge < t && ShowingRice) yield return null;
-            if (!ShowingRice || chicken.transform.position != feet || ChapterGrainCount(Chapter) != 1)
-            { Fail("Missing rice portrait, extra collection or movement during presentation"); yield break; }
+            if (!ShowingRice || !riceFrost.isActiveAndEnabled || chicken.transform.position != feet || ChapterGrainCount(Chapter) != 1)
+            { Fail("Missing frosted portrait, extra collection or movement during presentation"); yield break; }
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(directory,$"rice-{Mathf.RoundToInt(t*100):D3}.png"));
         }
         yield return new WaitWhile(() => ShowingRice);
-        if (!riceChimed || viewRig.showingPickup || chapterRiceGrains[0] || ChapterGrainCount(Chapter) != 1)
+        if (!riceChimed || riceFrost.enabled || viewRig.showingPickup || chapterRiceGrains[0] || ChapterGrainCount(Chapter) != 1)
         { Fail("Grain did not settle in the book"); yield break; }
         yield return SaveImage(directory,"rice-after");
         if (Chapter == 1)
@@ -245,7 +245,7 @@ public sealed partial class GardenPuzzle
             riceFastForward = true;
             float deadline = Time.unscaledTime + .65f;
             while (ShowingRice && Time.unscaledTime < deadline) yield return null;
-            if (ShowingRice || !riceChimed || viewRig.showingPickup || ChapterGrainCount(Chapter) != 2)
+            if (ShowingRice || riceFrost.enabled || !riceChimed || viewRig.showingPickup || ChapterGrainCount(Chapter) != 2)
             { Fail("Skipping pickup lost a grain or left movement blocked"); yield break; }
             Debug.Log("RICE SKIP PASSED");
         }

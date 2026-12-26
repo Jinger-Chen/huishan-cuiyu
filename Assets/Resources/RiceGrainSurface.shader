@@ -80,11 +80,13 @@ Shader "Huishan/RiceGrain"
                 half edgeSpark = pow(saturate(1.0h - abs(vn.z)), 2.4h) * shadowSide;
                 body += half3(1.00h, 0.82h, 0.32h) * (edgeSpark * 0.24h);
 
-                // Preserve the amber midtones when the close-up passes
-                // through a second sRGB surface in the interface.
-                #ifndef UNITY_COLORSPACE_GAMMA
-                if (_Portrait > 0.5h) body = GammaToLinearSpace(body);
-                #endif
+                // The close-up keeps the original light gold, lifted slightly
+                // toward ivory. Distant grains keep their full trail contrast.
+                if (_Portrait > 0.5h)
+                {
+                    body = lerp(body, half3(1,.985h,.94h), .19h);
+                    body *= lerp(.91h,1.02h,smoothstep(0,.92h,facetTone));
+                }
                 return half4(body * _Glow, 1.0h);
             }
             ENDCG
