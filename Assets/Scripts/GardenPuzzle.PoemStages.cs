@@ -65,7 +65,7 @@ public sealed partial class GardenPuzzle
         // Reframe the actual landing after the overview, including after a
         // camera orbit, without changing the poem or the position of the cloud.
         poetryView = -1;
-        SetPoetryView(stage == 2 ? 1 : 8);
+        SetPoetryView(stage == 2 ? 1 : UpperView);
         ShowPoemCues(stage);
         if (stage == 2)
         {
@@ -80,7 +80,7 @@ public sealed partial class GardenPuzzle
             poetryPaper.SetActive(stamped);
             if ((poemObservations & ~Poems) != 0) poetryDeskCue.Pulse();
             poetryCaveCue.Pulse();
-            ShowRouteFeedback("背山石階已開。可先去探洞，也可入亭見守境人。", 4.2f);
+            ShowRouteFeedback("亭後石階已開。點詩案旁的白點見守境人，或先去探洞。", 4.2f);
         }
     }
 }

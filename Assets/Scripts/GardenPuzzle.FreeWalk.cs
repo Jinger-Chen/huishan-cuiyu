@@ -130,6 +130,9 @@ public sealed partial class GardenPuzzle
         }
         if (Chapter == 2)
         {
+            if (target.rail?.path.to == exit && PoetryExitOpen) return GoTo(exit);
+            if (target.stop == RearMouth || target.rail?.path.to is RearMouth or RearCave)
+                return GoTo(at is RearCave or RearMouth ? RearFoot : PoetryExitOpen ? RearCave : RearMouth);
             if (target.rail?.path.to == PoetryGallery || target.stop == PoetryGallery)
                 return GoTo(at == PoetryGallery ? PoetryGalleryTurn : PoetryGallery);
             // Complete the crossing so a tap cannot leave the walker hidden inside rock.
@@ -348,6 +351,7 @@ public sealed partial class GardenPuzzle
                 while (unveilingWater) yield return null;
                 if (!Passable(leg.rail.path)) break;
             }
+            if (Chapter == 2) FramePoetryWalk(leg);
             bool mechanism = leg.rail.path.onMechanism;
             float distance = leg.start;
             at = -1;

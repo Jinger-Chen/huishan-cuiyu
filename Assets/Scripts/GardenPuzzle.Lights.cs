@@ -65,6 +65,7 @@ public sealed partial class GardenPuzzle
         if (!dotMaterial)
         {
             dotMaterial = new Material(Shader.Find("Huishan/Wayfinding Dot"));
+            if (Chapter == 2) dotMaterial.SetFloat("_InkEdge",1f);
             dotMesh = new Mesh { name = "Wayfinding dot" };
             dotMesh.vertices = new Vector3[] { new(-.5f, -.5f), new(-.5f, .5f), new(.5f, .5f), new(.5f, -.5f) };
             dotMesh.uv = new Vector2[] { new(0, 0), new(0, 1), new(1, 1), new(1, 0) };

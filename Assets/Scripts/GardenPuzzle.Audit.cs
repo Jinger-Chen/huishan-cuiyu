@@ -20,6 +20,19 @@ public sealed partial class GardenPuzzle
         Debug.Log($"GARDEN FONT {Chapter + 5}: {interfaceFont.name} ({string.Join(", ", interfaceFont.fontNames)})");
         Directory.CreateDirectory(directory);
         yield return new WaitForSecondsRealtime(1);
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-garden-poetry-route") >= 0)
+        {
+            if (Chapter == 3)
+            {
+                if (Poems == 0 || !poetryBlankSolved || (keeperVisits & 4) == 0 || at != 0)
+                { Fail("Unexpected state after the poetry crossing"); yield break; }
+                yield return SaveImage(directory,"08-arrived");
+                Debug.Log("POETRY ENTERED 08");
+                Application.Quit();
+            }
+            else yield return AuditPoetryRoute(directory);
+            yield break;
+        }
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-garden-audit-rice") >= 0)
         {
             yield return AuditRicePickup(directory);
@@ -204,6 +217,67 @@ public sealed partial class GardenPuzzle
         string finish = Chapter == 1 ? "matte" : "original";
         Debug.Log($"GARDEN ARCHITECTURE {Chapter+5}: {pieces.Count}/{expected} finished meshes, {stairs} {finish} stair sections");
         return pieces.Count == expected && stairs > 0;
+    }
+
+    private IEnumerator AuditPoetryRoute(string directory)
+    {
+        bool viaSide = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-garden-poetry-side") >= 0;
+        if (Chapter != 2 || Poems != 0 || ChapterGrainCount(2) != 0 ||
+            !AuditPoetryMarker(PoetryEntranceLook,poetryEntryGlyph))
+        { Fail("Expected a fresh poetry entrance"); yield break; }
+        yield return new WaitWhile(() => moving || growingIsland);
+        yield return new WaitForSecondsRealtime(1.06f);
+        if (!AuditPoetryMarker(CloudShoulder,poetryCloudGlyph))
+        { Fail("Could not approach the cloud"); yield break; }
+        yield return new WaitWhile(() => moving);
+        yield return new WaitForSecondsRealtime(.94f);
+        if (!AuditCloudTap()) { Fail("Could not ride the cloud"); yield break; }
+        yield return new WaitWhile(() => moving || growingIsland);
+        yield return new WaitForSecondsRealtime(1.05f);
+
+        IEnumerator Tap(int destination, LightCue dot, string name)
+        {
+            yield return SaveImage(directory,"07-"+name);
+            Vector3 screen = View.WorldToScreenPoint(dot.Position);
+            int hit = RouteDotAt(screen);
+            foreach (var (node, mark) in routeDots)
+                if (mark.Showing && RouteDotAt(View.WorldToScreenPoint(mark.Position)) != node)
+                { Fail($"Occluded poetry dot {name} at node {node}"); yield break; }
+            Debug.Log($"POETRY DOT {name} from={at} screen={screen:F0} shown={dot.Showing} hit={hit} goal={destination}");
+            if (!AuditRouteDot(destination,dot))
+            { Fail("Cannot tap the visible poetry dot "+name); yield break; }
+            yield return new WaitWhile(() => moving || growingIsland);
+            yield return new WaitForSecondsRealtime(.95f);
+            if (at != destination) Fail("Wrong destination "+name);
+        }
+        IEnumerator Rear(string prefix)
+        {
+            yield return Tap(RearLanding,rearStart,prefix+"-start");
+            yield return Tap(CaveRearTurn,rearTurn,prefix+"-bend");
+            if (viaSide)
+            {
+                yield return Tap(RearLanding,backToLanding,"retraced");
+                yield return Tap(CaveRearTurn,rearTurn,"bend-again");
+            }
+            yield return Tap(RearFoot,rearFoot,prefix+"-foot");
+            if (PoetryExitOpen) yield return Tap(RearCave,rearDoor,prefix+"-door");
+            else yield return Tap(RearMouth,caveThreshold,prefix+"-threshold");
+        }
+        if (viaSide)
+        {
+            yield return Rear("early");
+            if (CanLeave || PoetryExitOpen) { Fail("Bypassed the keeper"); yield break; }
+            yield return Tap(stamp,backFromCave,"return");
+        }
+        else yield return Tap(stamp,keeperLight,"keeper");
+        yield return AuditCompleteKeeperDialogue();
+        yield return new WaitForSecondsRealtime(.96f);
+        if (!PoetryExitOpen || !poetryExitCue.Showing) { Fail("Side exit did not open"); yield break; }
+        if (viaSide) yield return Tap(exit,poetryExitCue,"exit");
+        else yield return Rear("late");
+        if (!CanLeave) { Fail("Unable to leave poetry"); yield break; }
+        Debug.Log($"POETRY CROSSING side={viaSide} pages={Poems} grains={ChapterGrainCount(2)}");
+        Continue();
     }
 
     private IEnumerator AuditRicePickup(string directory)

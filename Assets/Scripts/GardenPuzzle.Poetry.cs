@@ -443,9 +443,7 @@ public sealed partial class GardenPuzzle
         Vector3 desk = stops[stamp].position;
         poetryDeskCue = AddCue(new[] { desk + new Vector3(-.23f, .08f, .13f), desk + new Vector3(.02f, .08f, .31f),
             desk + new Vector3(.25f, .08f, .13f) }, PondWarm, .027f, .14f);
-        Vector3 rear = stops[exit].position;
-        poetryExitCue = AddCue(new[] { rear + new Vector3(-.27f, .06f, .19f), rear + new Vector3(-.22f, .06f, .02f),
-            rear + new Vector3(.12f, .06f, -.03f) }, PondWarm, .038f, .03f);
+        BuildPoetryRoute();
         poetryPaper = GameObject.CreatePrimitive(PrimitiveType.Cube);
         poetryPaper.name = "守境人 · 入册的诗页";
         poetryPaper.transform.SetParent(transform, false);
@@ -498,6 +496,7 @@ public sealed partial class GardenPuzzle
             RiseTo(islandStage + 1);
             return;
         }
+        if (islandStage == 3) routeFeedbackUntil = 0;
         if (stop == PoetryEntranceLook && poetryLastStop == PoetryGalleryTurn)
             SetPoetryView(1);
         else if (stop == PoetryGalleryTurn && poetryLastStop == PoetryGallery)
@@ -538,7 +537,7 @@ public sealed partial class GardenPuzzle
         stamped = true;
         SaveBook();
         poetryDeskCue.Stay(false);
-        ShowRouteMark(poetryExitCue, true);
+        poetryExitCue.Pulse();
         poetryPaper.SetActive(true);
         poetryPaperReveal = Time.unscaledTime + 1.25f;
         PlayChime(2);
@@ -568,12 +567,14 @@ public sealed partial class GardenPuzzle
         {
             if (at == PoetryEntranceLook || at == PoetryFork || at == PoetryPond)
                 SetPoetryView(1);
-            else if (at == CloudShoulder || at == CloudLookout)
+            else if (at == CloudLookout)
+                SetPoetryView(UpperView);
+            else if (at == CloudShoulder)
                 SetPoetryView(8);
-            else if (at == 6 || at == CaveRearTurn || at == 7)
-                SetPoetryView(2);
-            else if (at == 8 || at == 9)
-                SetPoetryView(3);
+            else if (at is RearLanding or CaveRearTurn or RearFoot)
+                SetPoetryView(RearView);
+            else if (at is RearMouth or RearCave)
+                SetPoetryView(MouthView);
             else if (at == stamp)
                 SetPoetryView(7);
             else if (at == PoetryGalleryTurn)
@@ -592,6 +593,7 @@ public sealed partial class GardenPuzzle
             poolRipple.Stay(pair || at == PoetryGallery);
         }
         UpdatePoetryForkMarks();
+        UpdatePoetryRoute();
     }
 
     private bool PoetryMarkerAvailable(int destination)
@@ -642,23 +644,25 @@ public sealed partial class GardenPuzzle
             poetryOrbit.SetStationView(new Vector3(-2.57f, 3.64f, 2.65f), 60, 3.78f, 23);
         else if (frame == 8)
             poetryOrbit.SetStationView(new Vector3(-2.79f, 4.16f, 3.46f), 198, 1.69f, 18);
-        else if (frame == 2)
-            poetryOrbit.SetStationView(new Vector3(.20f, 2.52f, 6.10f), -125, 3.5f);
-        else if (frame == 3)
-            poetryOrbit.SetStationView(new Vector3(1.61f, 2.32f, 6.05f), -142, 1.85f);
+        else if (frame == UpperView)
+            poetryOrbit.SetStationView(new Vector3(-1.48f,4.27f,3.93f),198,2.82f,19);
+        else if (frame == RearView)
+            poetryOrbit.SetStationView(new Vector3(-.25f,3.04f,6.02f),-125,3.58f,18);
+        else if (frame == MouthView)
+            poetryOrbit.SetStationView(new Vector3(1.61f,2.32f,6.05f),-142,1.98f);
         else if (frame == 4)
             poetryOrbit.SetStationView(new Vector3(-4.55f, .81f, -1.35f), 32, 2.36f, -4);
         else if (frame == 6)
             poetryOrbit.SetStationView(new Vector3(-2.89f, 1.75f, .24f), 21, 3.18f, -3);
         else if (frame == 7)
-            poetryOrbit.SetStationView(new Vector3(-1.29f, 4.69f, 3.21f), 94, 3.4f, 6);
+            poetryOrbit.SetStationView(new Vector3(-1.16f,4.48f,3.32f),136,3.02f,13);
         else
             poetryOrbit.SetStationView(new Vector3(3.24f, 1.38f, -.94f), -12, 3.79f, -2);
     }
 
     private bool TouchesCloud(Vector2 screen)
     {
-        if (islandStage < 2 || growingIsland || moving || finished || (poetryView != 8 && poetryView != 1 && poetryView != 7) ||
+        if (islandStage < 2 || growingIsland || moving || finished || (poetryView != 8 && poetryView != 1 && poetryView != 7 && poetryView != UpperView) ||
             !View.pixelRect.Contains(screen)) return false;
         // Test on the moving plane, including the open scrolls. No solid invisible
         // steps in the scene, and the surrounding stone paths remain selectable.
@@ -702,7 +706,7 @@ public sealed partial class GardenPuzzle
         if (islandStage == 1) return "循石階走到紋樣轉臺，喚出山上的詩亭。";
         if (ridingCloud) return string.Empty;
         if (at == CloudShoulder) return "點一下祥雲，乘雲到詩亭。";
-        if (at == CloudLookout) return "走到守境人的詩案前，或點雲回到竹徑。";
+        if (islandStage == 3 && poetryView is UpperView or 7 or RearView or MouthView) return PoetryRearHint();
         if (at == PoetryPond) return "點祥雲，把方塘所見帶到詩亭。";
         if (at == stamp && !poetryBlankSolved) return "與守境人對話，補全碑詩「春水漾方□」。";
         if ((poemObservations & ~Poems) != 0) return "到詩亭，把所見交給守境人。";

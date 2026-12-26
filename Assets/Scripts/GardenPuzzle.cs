@@ -54,6 +54,8 @@ public sealed partial class GardenPuzzle : MonoBehaviour
     private const int CaveBlankStory = 1 << 23;
     private static bool waterFishTriggered;
     private static bool freshPreview;
+    // A regular launch starts a new session without erasing the existing book.
+    private static bool sessionOnly;
     private static int collected, currentChapter, Progress, Poems, activeChapter, keeperVisits, waterMemories;
     private static int legacyDeskSeals; // Preserve older saves without using seal placement in the cave.
     private static bool started;
@@ -78,6 +80,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
         freshPreview = Array.IndexOf(args, "-garden-fresh-preview") >= 0;
         int index = Array.IndexOf(args, "-garden-audit");
         auditDirectory = index >= 0 && index + 1 < args.Length ? args[index + 1] : null;
+        sessionOnly = freshPreview || auditDirectory != null || Array.IndexOf(args, "-garden-resume") < 0;
         if ((auditDirectory != null || freshPreview) &&
             Array.IndexOf(args, "-garden-record-from-bridge") >= 0)
         {
@@ -86,7 +89,8 @@ public sealed partial class GardenPuzzle : MonoBehaviour
             keeperVisits = 1;
             waterCoupletSolved = true;
         }
-        if (auditDirectory != null && Array.IndexOf(args, "-garden-audit-poetry") >= 0)
+        if (auditDirectory != null && Array.IndexOf(args, "-garden-audit-poetry") >= 0 ||
+            freshPreview && Array.IndexOf(args, "-garden-preview-poetry") >= 0)
         {
             collected = 3;
             Progress = 3;
@@ -120,7 +124,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
             Poems = 3; Progress = keeperVisits = 15;
             waterCoupletSolved = fishPlaqueSolved = poetryBlankSolved = caveBlankSolved = zhiyuCrossingOpened = bridgeFishMemory = true;
         }
-        if (auditDirectory != null || freshPreview || !PlayerPrefs.HasKey(BookKey))
+        if (sessionOnly || !PlayerPrefs.HasKey(BookKey))
         {
             ReadRiceGrains(false);
             return;
@@ -149,7 +153,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
 
     private static void SaveBook()
     {
-        if (auditDirectory != null || freshPreview) return;
+        if (sessionOnly) return;
         int saved = collected | (currentChapter << 3) | (Progress << 5) |
             (Poems << 9) | (legacyDeskSeals << 11) | (activeChapter << 14) |
             (keeperVisits << 16) | (waterMemories << 20) | CalligrapherStory |
@@ -288,7 +292,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
         if (CanLeave)
         {
             if (exitSince < 0) exitSince = Time.unscaledTime;
-            if (Time.unscaledTime > exitSince + (Chapter is 0 or 1 ? WaterCaveFadeSeconds : .54f)) Continue();
+            if (Time.unscaledTime > exitSince + (Chapter is 0 or 1 or 2 ? WaterCaveFadeSeconds : .54f)) Continue();
             return;
         }
         exitSince = -1;
@@ -385,10 +389,10 @@ public sealed partial class GardenPuzzle : MonoBehaviour
         SaveBook();
     }
 
-    private bool CanLeave => !finished && !moving && at == exit && (Chapter == 3 ||
+    private bool CanLeave => !finished && !moving && (at == exit || InPoetryCave) && (Chapter == 3 ||
         stamped && (!HasKeeperDialogue || keeperSpoken) &&
         (Chapter != 0 || waterCoupletSolved && waterCaveTraversed) &&
-        (Chapter != 1 || EastStepsReady) && (Chapter == 2 || solved) && (collected & requiredSeals) == requiredSeals);
+        (Chapter != 1 || EastStepsReady) && (Chapter == 2 ? PoetryExitOpen : solved) && (collected & requiredSeals) == requiredSeals);
 
     private void Continue()
     {
@@ -477,7 +481,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
         {
             0 => RouteDotPointer(screen, phase) || WaterPointer(screen, phase),
             1 => RouteDotPointer(screen, phase) || FishPointer(screen, phase),
-            2 => PoetryPointer(screen, phase), _ => CavePointer(screen, phase)
+            2 => RouteDotPointer(screen, phase) || PoetryPointer(screen, phase), _ => CavePointer(screen, phase)
         });
 
     private bool NearPointer(Vector2 screen, Vector3 world, float metreRadius)

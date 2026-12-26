@@ -19,7 +19,7 @@ public sealed partial class GardenPuzzle
 
     private static void SaveRiceGrains()
     {
-        if (auditDirectory != null || freshPreview) return;
+        if (sessionOnly) return;
         PlayerPrefs.SetInt(RiceGrainsKey, collectedRiceGrains & 0xFFF);
         PlayerPrefs.Save();
     }

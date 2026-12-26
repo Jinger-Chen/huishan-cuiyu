@@ -16,7 +16,7 @@ public sealed partial class GardenPuzzle
         float remaining = routeFeedbackUntil - Time.unscaledTime;
         string message = remaining > 0 ? routeFeedback : null;
         float opacity = Mathf.Clamp01(remaining / .45f);
-        if (message == null && !moving && !growingIsland && (Chapter != 2 || islandStage < 3))
+        if (message == null && !moving && !growingIsland)
         {
             message = Chapter switch { 0 => WaterHint(), 1 => FishHint(), 2 => PoetryHint(), _ => CaveHint() };
             opacity = Mathf.Clamp01((Time.unscaledTime - enteredAt - .72f) / .45f);
