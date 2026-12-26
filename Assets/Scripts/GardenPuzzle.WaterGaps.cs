@@ -30,14 +30,15 @@ public sealed partial class GardenPuzzle
     private void TickWaterGaps()
     {
         bool frontWasReady = waterFrontGap.Ready;
-        waterFrontGap.Tick(1.46f);
+        const float stepSpeed = 1.46f * TrailRevealSpeed;
+        waterFrontGap.Tick(stepSpeed);
         if (!frontWasReady && waterFrontGap.Ready)
         {
             UpdateWaterRoutes();
             if (at == station) ShowRouteFeedback("池岸石階接好了。循白點往上走。", 3.3f);
         }
-        waterBackGap?.Tick(1.46f);
-        waterUpperGap?.Tick(1.46f);
+        waterBackGap?.Tick(stepSpeed);
+        waterUpperGap?.Tick(stepSpeed);
     }
 
     private sealed class WaterGap

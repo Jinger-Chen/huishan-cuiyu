@@ -180,7 +180,7 @@ public sealed partial class GardenPuzzle
         viewRig.outline = originalWaterOutline;
         viewRig.ClearStationView();
         viewRig.ResetView();
-        ShowRouteFeedback("柳徑漸長，亭子隨山勢升起。", 3.7f);
+        ShowRouteFeedback("柳徑漸長，亭子隨山勢升起。", WaterTrailDuration);
         PlayRouteSound(RouteSound.Stone, waterFrontGap.Center);
         yield return RevealWaterLayer(WaterLayer.Pavilion);
         if (!waterFishStarCollected)
@@ -199,7 +199,7 @@ public sealed partial class GardenPuzzle
     {
         unveilingWater = true;
         ShowRouteMark(waterRearCrossingDot, false);
-        ShowRouteFeedback("泉聲漸近，亭後的山路展開了。", 3.6f);
+        ShowRouteFeedback("泉聲漸近，亭後的山路展開了。", 3.6f / TrailRevealSpeed);
         // Hold on the footfall briefly, then open the view along the water.
         yield return new WaitForSeconds(.28f);
         viewRig.ResetView();
@@ -399,7 +399,7 @@ public sealed partial class GardenPuzzle
             bool firstVisit = !stamped;
             Collect();
             RiseTo(3);
-            ShowRouteFeedback(firstVisit ? "魚趣籤已入冊。東岸的石階正沿山展開。" : "踏上魚紋，東岸的石階再度展開。", 3.2f);
+            ShowRouteFeedback(firstVisit ? "魚趣籤已入冊。東岸的石階正沿山展開。" : "踏上魚紋，東岸的石階再度展開。", IslandRevealDuration);
         }
         UpdateFishRoutes();
     }

@@ -25,7 +25,7 @@
 
 ## 四景铺阶
 
-用 `-garden-fresh-preview -garden-record-from-bridge` 启动 Mac 版本可直接从知鱼桥开始，不录屏，也不写入个人进度。接通白玉扣，过桥踩上鱼纹，观察东岸转台、两岸相接处和山顶。每一段山坡到位后，踏石从上方逐级落下，最后安放石栏。下一段山可以在前一段铺路时升起。知鱼桥的整段动作仍为 3.22 秒。
+用 `-garden-fresh-preview -garden-record-from-bridge` 启动 Mac 版本可直接从知鱼桥开始，不录屏，也不写入个人进度。接通白玉扣，过桥踩上鱼纹，观察东岸转台、两岸相接处和山顶。每一段山坡到位后，踏石从上方逐级落下，最后安放石栏。下一段山可以在前一段铺路时升起。知鱼桥这段动画用时约 4.03 秒。
 
 | 场景 | 要检查的地方 |
 | --- | --- |
@@ -34,7 +34,9 @@
 | 寻诗径 | 方塘上方的石阶接到候云处。乘云抵达后，石路从高台向背崖两侧铺开。 |
 | 涵光洞 | 右侧檐廊支路和洞外背阶分段铺设。洞内暗阶仍由天光机关控制。 |
 
-[铺阶脚本](Assets/Scripts/GardenPuzzle.Paving.cs) 按原模型的水平踏面临时切分石板，给切口补面。每级的起始时间由 `StoneTime` 按场景坐标计算，[着色器](Assets/GardenData/Shaders/GardenGrowth.shader) 控制落差。完成后恢复原网格和材质，白点和碰撞面按原时机启用。更换模型或改名后，请复查各段的识别数量、顺序和拐角。知鱼桥的山体分段在 [BridgeTerraces](Assets/Scripts/GardenPuzzle.BridgeStages.cs)，其中三个落位时间也用于[石材音效](Assets/Scripts/GardenPuzzle.RouteAudio.cs)。
+[铺阶脚本](Assets/Scripts/GardenPuzzle.Paving.cs) 按原模型的水平踏面临时切分石板，给切口补面。每级的起始时间由 `StoneTime` 按场景坐标计算，[着色器](Assets/GardenData/Shaders/GardenGrowth.shader) 控制落差。完成后恢复原网格和材质，再启用白点和可行走的碰撞面。更换模型或改名后，请复查各段的识别数量、顺序和拐角。知鱼桥的山体分段在 [BridgeTerraces](Assets/Scripts/GardenPuzzle.BridgeStages.cs)，其中三个落位时间也用于[石材音效](Assets/Scripts/GardenPuzzle.RouteAudio.cs)。
+
+独立的植被生长和石阶出现动画共用 `TrailRevealSpeed`，当前值为 `0.80f`。每级石板的动作、相邻两级的间隔和植被的生长用时都变为原来的 1.25 倍。涵光洞暗阶的显现也随之放慢，光束移开后的隐去速度保持原样。山体、建筑、随地形一起移动的草皮、瀑布、镜头和行走仍用原速。
 
 运行 Mac 构建时加上 `-garden-audit <空目录>` 可检查四景通行。日志应出现各段的 `PAVING` 记录和 `GARDEN ALL CHAPTERS PASSED`。单测知鱼桥时另加 `-garden-record-from-bridge -garden-audit-bridge-only`。再用独立的空目录并加上 `-garden-island-revisit` 可验证已有印记时往返过桥，检查 `ISLAND REVISIT PASSED 6`。
 

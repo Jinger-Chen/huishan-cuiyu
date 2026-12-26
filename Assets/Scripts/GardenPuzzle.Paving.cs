@@ -3,6 +3,10 @@ using UnityEngine;
 
 public sealed partial class GardenPuzzle
 {
+    // One local clock for foliage, treads and their trim. This scales both the
+    // interval between adjacent steps and the motion of each individual slab.
+    private const float TrailRevealSpeed = .80f;
+
     // Times are local to the existing reveal. Distances are measured on the
     // original model, so the order is independent of camera orbit and frame rate.
     private enum PavingRun { Spring, FallsExit, East, North, West, Ridge, EastGrotto,

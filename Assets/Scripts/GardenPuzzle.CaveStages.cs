@@ -77,7 +77,7 @@ public sealed partial class GardenPuzzle
         ShowRouteMark(caveDeskStep, false);
         if (islandStage == 1)
         {
-            ShowRouteFeedback("石徑向右延伸，矚新樓從岩肩升起。", 3.1f);
+            ShowRouteFeedback("石徑向右延伸，矚新樓從岩肩升起。", IslandRevealDuration);
             RiseTo(2);
         }
         else if (islandStage == 3) ShowCaveEntrance();
@@ -87,7 +87,7 @@ public sealed partial class GardenPuzzle
     {
         if (stage == 2)
         {
-            ShowRouteFeedback("守境人身後的洞道逐漸展開。", 3.1f);
+            ShowRouteFeedback("守境人身後的洞道逐漸展開。", IslandRevealDuration);
             RiseTo(3);
         }
         else

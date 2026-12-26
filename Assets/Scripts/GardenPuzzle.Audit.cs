@@ -455,7 +455,7 @@ public sealed partial class GardenPuzzle
                 if (!TerraceReadyForWalk() || !AuditRouteDot(waterRearCrossing,waterRearCrossingDot))
                 { Fail("Revisit cannot select the rear listening point."); yield break; }
                 yield return new WaitWhile(() => moving);
-                yield return new WaitForSecondsRealtime(6.15f);
+                yield return new WaitForSecondsRealtime(RearTrailDuration + 1.20f);
                 if (!WaterLayerActive(WaterLayer.Falls) || !waterCaveMouthDot.Showing || FindPath(exit)==null)
                 { Fail("Revisiting from the back path lost the cave route."); yield break; }
                 if (!GoTo(stamp)) { Fail("Cannot return to the keeper."); yield break; }

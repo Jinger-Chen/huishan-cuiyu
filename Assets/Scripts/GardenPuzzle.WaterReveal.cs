@@ -11,6 +11,9 @@ public sealed partial class GardenPuzzle
     // Begin once the rock supports the plinth, alongside the willow and treads.
     private const float PavilionStart = 2.04f;
     private const float PavilionEnd = 3.72f;
+    private const float WaterTrailDuration = (PavilionEnd + .20f) / TrailRevealSpeed;
+    private const float WaterFallEnd = 4.95f;
+    private const float RearTrailDuration = WaterFallEnd / TrailRevealSpeed;
     private enum Bud { Shelf, Branch, Stair, Willow, Paving }
 
     private static Mesh PrepareGrowth(Mesh source, string name, bool rear)
@@ -176,6 +179,17 @@ public sealed partial class GardenPuzzle
         Debug.Log($"WATER GROWTH PREPARED: {waterGrowth.Count} surfaces");
     }
 
+    // The slope and the stone covering it can have the same asset label.
+    // The mountain pine is also stored as a rock mesh in the original scene.
+    private static bool WaterTrailPart(string name)
+    {
+        if (name.Contains("山植") || name.Contains("崖邊草") || name.Contains("山徑垂柳")) return true;
+        if (name.StartsWith("Rock |")) return false;
+        return IsWaterGapStone(name) || name.Contains("斷橋") || name.Contains("望柱") ||
+            name.Contains("轉臺踏石") || name.Contains("三折背山阶") || name.Contains("石阶、转台") ||
+            name.Contains("背坡岩床与石台收边") || name.Contains("瀑后小山洞") || name.Contains("洞底石徑");
+    }
+
     private IEnumerator RevealWaterLayer(WaterLayer next)
     {
         int i = (int)next;
@@ -187,7 +201,8 @@ public sealed partial class GardenPuzzle
         foreach (var floor in internalFloors) floor.enabled = false;
 
         var draws = GrowthSurfaces(ridge,next,true);
-        var pieces = new List<(Renderer surface, Material finish, MeshFilter filter, Mesh original, Mesh animated)>();
+        var pieces = new List<(Renderer surface, Material finish, MeshFilter filter, Mesh original,
+            Mesh animated, Material growing, bool trail)>();
         var streams = new List<Renderer>();
         var state = new MaterialPropertyBlock();
         var growth = Shader.Find("Hidden/Huishan/Island Growth");
@@ -211,13 +226,13 @@ public sealed partial class GardenPuzzle
                 mechanismMeshes.Add(animated);
             }
             waterGrowth.Remove(filter);
-            pieces.Add((drawing,finish,filter,original,animated));
             filter.sharedMesh = animated;
             var growing = new Material(growth);
             growing.CopyPropertiesFromMaterial(finish);
             growing.renderQueue = 2000;
             arrivalMaterials.Add(growing);
             drawing.sharedMaterial = growing;
+            pieces.Add((drawing,finish,filter,original,animated,growing,WaterTrailPart(drawing.name)));
         }
 
         var water = rear ? waterfallEffects.GetComponentsInChildren<Renderer>(true) : null;
@@ -236,7 +251,7 @@ public sealed partial class GardenPuzzle
             }
         }
 
-        float duration = rear ? 4.95f : PavilionEnd + .20f;
+        float duration = rear ? RearTrailDuration : WaterTrailDuration;
         Debug.Log($"WATER GROWTH: {next} ({pieces.Count} opaque surfaces, {streams.Count} springs)");
         ridge.gameObject.SetActive(true);
         for (float elapsed = 0; ; elapsed += Time.deltaTime)
@@ -253,7 +268,9 @@ public sealed partial class GardenPuzzle
                     foreach (var light in lights) light.lamp.intensity = light.power * scale * scale;
                 }
             }
-            foreach (var mat in arrivalMaterials) mat.SetFloat(GrowthTime,t);
+            float trailTime = t * TrailRevealSpeed;
+            foreach (var piece in pieces)
+                piece.growing.SetFloat(GrowthTime,piece.trail ? trailTime : t);
             foreach (var stream in streams) stream.enabled = t >= (rear ? 3.1f : 2.15f);
 
             // Only water keeps its own transparent material.
@@ -274,7 +291,7 @@ public sealed partial class GardenPuzzle
                     drawing.SetPropertyBlock(state);
                 }
                 foreach (var light in lights) light.lamp.intensity = light.power*basin;
-                SetWaterImpact(Ease(4.62f,duration,t));
+                SetWaterImpact(Ease(4.62f,WaterFallEnd,t));
             }
             if (t>=duration) break;
             yield return null;

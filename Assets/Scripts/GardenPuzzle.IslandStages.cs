@@ -7,6 +7,7 @@ using UnityEngine;
 // connected parts belong to a rise, and which arrival actually triggers it.
 public sealed partial class GardenPuzzle
 {
+    private const float IslandRevealDuration = 3.22f / TrailRevealSpeed;
     private int islandStage = 1;
     private bool growingIsland;
     private IslandRise[] rises;
@@ -88,6 +89,7 @@ public sealed partial class GardenPuzzle
 
         public void GrowTrees(float t, float sprout, float end = 2.95f, float stagger = 1f)
         {
+            t *= TrailRevealSpeed;
             if (t < sprout) return;
             foreach (var tree in trees)
             {
@@ -323,27 +325,28 @@ public sealed partial class GardenPuzzle
         bool auditRise = verify && !filming;
         bool mid = false, low = false, firstSteps = false;
         string tag = $"0{Chapter+5}-rise-{target}";
-        Debug.Log($"ISLAND GROW {tag} stop={at}");
+        Debug.Log($"ISLAND GROW {tag} stop={at} trail={TrailRevealSpeed:P0} duration={IslandRevealDuration:F3}s");
         for (float t=0; ; t+=Time.deltaTime)
         {
-            PlayPaving(target,t);
+            float trailTime = t * TrailRevealSpeed;
+            PlayPaving(target,trailTime);
             if (raisingBridgeSteps) bridgeTerraces.Grow(t);
             else rise.Grow(t,Chapter);
             if (auditRise && raisingBridgeSteps &&
                 (EastStepsReady || fishExitLight.Showing || rise.floor.gameObject.activeSelf ||
                  !bridgeTerraces.InSequence(t)))
                 Fail("The east stair unlocked early or a bridge terrace moved out of sequence.");
-            if (auditRise && raisingBridgeSteps && !firstSteps && t>.45f)
+            if (auditRise && raisingBridgeSteps && !firstSteps && trailTime>.45f)
             {
                 firstSteps = true;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(auditDirectory,tag+"-treads.png"));
             }
-            if (auditRise && !low && t>1.42f)
+            if (auditRise && !low && trailTime>1.42f)
             {
                 low = true;
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(auditDirectory,tag+"-base.png"));
             }
-            if (auditRise && !mid && t>2.46f)
+            if (auditRise && !mid && trailTime>2.46f)
             {
                 mid = true;
                 if (rise.floor.gameObject.activeInHierarchy || islandStage != target-1 ||
@@ -351,7 +354,7 @@ public sealed partial class GardenPuzzle
                     Fail("The island unlocked while growing or the building proportions changed.");
                 ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(auditDirectory,tag+"-mid.png"));
             }
-            if (t>=3.22f) break;
+            if (t>=IslandRevealDuration) break;
             yield return null;
         }
         FinishPaving(target);

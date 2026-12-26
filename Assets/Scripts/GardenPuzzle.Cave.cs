@@ -223,7 +223,7 @@ public sealed partial class GardenPuzzle
             yield return new WaitForSeconds(.55f);
         }
         if (!DragCaveBeamTo(CaveStepFocus)) { Fail("The visible beam must accept a direct mouse drag."); yield break; }
-        yield return new WaitForSecondsRealtime(1.85f);
+        yield return new WaitForSecondsRealtime(CaveStairRevealDuration + .40f);
         if (!CaveStairsReady || !caveStairContact.enabled || !caveStairs.enabled || !caveBendLanding.Showing ||
             FindPath(CaveBend) == null || caveFinalLanding.Showing)
         { Fail($"The centered spotlight must reveal and restore the original flight (angle {caveSunAngle:F1}, length {caveBeamLength:F2}, lit {caveStepState.Lit}, contact {caveStairContact.enabled})."); yield break; }
@@ -233,7 +233,7 @@ public sealed partial class GardenPuzzle
         if (caveStairs.enabled || caveStairContact.enabled || FindPath(CaveBend) != null)
         { Fail("A misaligned beam must hide the stairs and remove contact."); yield break; }
         if (!DragCaveBeamTo(CaveStepFocus)) { Fail("Cannot re-aim the spotlight."); yield break; }
-        yield return new WaitForSecondsRealtime(1.85f);
+        yield return new WaitForSecondsRealtime(CaveStairRevealDuration + .40f);
         Vector2 stairScreen = View.WorldToScreenPoint(CaveStepProbe);
         if (!HandleGardenPointer(stairScreen, 0) || caveWalkTarget != CaveBend || !HandleGardenPointer(stairScreen, 2) || !moving)
         { Fail("Clicking the revealed stairs directly must start climbing."); yield break; }

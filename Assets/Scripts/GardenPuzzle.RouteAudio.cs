@@ -315,7 +315,7 @@ public sealed partial class GardenPuzzle
         float duration = sound switch
         {
             RouteSound.Stone => 1.32f,
-            RouteSound.Terraces => BridgeTerraces.SummitTime + .38f,
+            RouteSound.Terraces => BridgeTerraces.SummitTime / TrailRevealSpeed + .38f,
             RouteSound.Test => 2.50f, _ => 1.58f
         };
         var samples = new float[Mathf.RoundToInt(rate * duration)];
@@ -331,13 +331,14 @@ public sealed partial class GardenPuzzle
             {
                 RouteSound.Stone => .19f * (texture - low) * SoundEnvelope(t, .035f, 4.5f)
                     + .22f * Tap(t, 405) + .15f * Tap(t - .34f, 488) + .13f * Tap(t - .68f, 447),
-                // Stone rubbing under load, with a short knock as each joint seats.
+                // Rock friction follows the mountain. Shift only the onsets of
+                // the three knocks with the paving, preserving pitch and decay.
                 RouteSound.Terraces => (.36f * low + .09f * texture) *
                     (SoundEnvelope(t,.25f,3.1f) + SoundEnvelope(t-.87f,.35f,2.7f) +
                      SoundEnvelope(t-1.88f,.30f,3.4f)) +
-                    .17f * Tap(t-BridgeTerraces.SillTime,293) +
-                    .19f * Tap(t-BridgeTerraces.JoinTime,245) +
-                    .21f * Tap(t-BridgeTerraces.SummitTime,208),
+                    .17f * Tap(t-BridgeTerraces.SillTime / TrailRevealSpeed,293) +
+                    .19f * Tap(t-BridgeTerraces.JoinTime / TrailRevealSpeed,245) +
+                    .21f * Tap(t-BridgeTerraces.SummitTime / TrailRevealSpeed,208),
                 RouteSound.Test => .36f * AuditionTone(t, 620) + .35f * AuditionTone(t - .55f, 825) +
                     .34f * AuditionTone(t - 1.18f, 1040) + .25f * AuditionTone(t - 1.69f, 825),
                 _ => (1.20f * low + .35f * texture + .05f * Sine(t, 370 + 30 * t))

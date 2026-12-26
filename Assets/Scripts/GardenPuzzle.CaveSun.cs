@@ -37,6 +37,8 @@ public sealed partial class GardenPuzzle
 
     // Debounce sight changes independently. The original walker uses a second, visual
     // fade interlock before making a newly-lit crossing available to click.
+    private const float CaveStairRevealDuration = 1.45f / TrailRevealSpeed;
+
     private sealed class CaveLightState
     {
         private bool candidate;
@@ -49,7 +51,7 @@ public sealed partial class GardenPuzzle
             if (candidate != exposed) { candidate = exposed; held = 0; }
             else held += dt;
             if (held >= .12f) Lit = candidate;
-            float duration = Lit ? 1.45f : .68f;
+            float duration = Lit ? CaveStairRevealDuration : .68f;
             Weight = Mathf.MoveTowards(Weight, Lit ? 1 : 0, dt / duration);
         }
     }
