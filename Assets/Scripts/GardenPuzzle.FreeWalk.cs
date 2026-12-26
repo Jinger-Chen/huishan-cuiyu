@@ -111,6 +111,8 @@ public sealed partial class GardenPuzzle
     private bool TryWalkToSurface(Vector2 screen)
     {
         if (viewRig.FishEyeActive || growingIsland || finished || chicken.IsOrbitDragging || crossingPool || ridingCloud) return false;
+        // Repeated taps must not interrupt the last stride or reverse the flight.
+        if (Chapter == 3 && moving && (cursor.rail?.path == caveStairPath || cursor.rail?.path == caveInnerPath)) return false;
         if (Chapter == 0 && AwaitingWaterfall && at != waterRearCrossing &&
             NearPointer(screen, waterRearCrossingDot.Position, .37f) &&
             RouteDotAt(View.WorldToScreenPoint(waterRearCrossingDot.Position)) == waterRearCrossing)
@@ -352,6 +354,7 @@ public sealed partial class GardenPuzzle
                 if (!Passable(leg.rail.path)) break;
             }
             if (Chapter == 2) FramePoetryWalk(leg);
+            if (Chapter == 3) FrameCaveWalk(leg);
             bool mechanism = leg.rail.path.onMechanism;
             float distance = leg.start;
             at = -1;

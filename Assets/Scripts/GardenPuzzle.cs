@@ -484,7 +484,8 @@ public sealed partial class GardenPuzzle : MonoBehaviour
         {
             0 => RouteDotPointer(screen, phase) || WaterPointer(screen, phase),
             1 => RouteDotPointer(screen, phase) || FishPointer(screen, phase),
-            2 => RouteDotPointer(screen, phase) || PoetryPointer(screen, phase), _ => CavePointer(screen, phase)
+            2 => RouteDotPointer(screen, phase) || PoetryPointer(screen, phase),
+            _ => RouteDotPointer(screen, phase) || CavePointer(screen, phase)
         });
 
     private bool NearPointer(Vector2 screen, Vector3 world, float metreRadius)

@@ -93,6 +93,9 @@ public sealed partial class GardenPuzzle
         else
         {
             caveBenchLight.SetActive(true);
+            // Wait for the gallery colliders to settle before placing its two directions.
+            caveTowerDot.Position = StoneMarkPosition(new Vector3(-.38f, 3.34f, 3.84f)) + Vector3.up * .055f;
+            caveReturnDot.Position = StoneMarkPosition(new Vector3(1.34f, 3.39f, 3.20f)) + Vector3.up * .04f;
             if (keeperLight != null) keeperLight.Visible(!keeperSpoken);
             ShowCaveEntrance();
             // Drop the rise announcement so the HUD can follow the current light state.

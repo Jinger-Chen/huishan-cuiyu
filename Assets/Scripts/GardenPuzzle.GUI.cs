@@ -139,7 +139,8 @@ public sealed partial class GardenPuzzle
         {
             DrawSceneName(margin);
             if (viewRig) overView = DrawViewControls(margin, height, inputAllowed);
-            DrawRouteFeedback(width, height);
+            if (AtCaveFork) overView |= DrawCaveFork(width, height, inputAllowed);
+            else DrawRouteFeedback(width, height);
             string musicLabel = GardenMusic.IsEnabled ? "音樂 開  M" : "音樂 關  M";
             if (inputAllowed)
             {

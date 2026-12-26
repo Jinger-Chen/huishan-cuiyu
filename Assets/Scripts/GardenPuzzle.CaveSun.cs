@@ -33,7 +33,7 @@ public sealed partial class GardenPuzzle
     private bool caveBeamHeld, caveRoadKept, caveStairsWereLit;
     private Vector2 caveBeamPress, caveBeamDragAxis;
     private float caveBeamPressAngle, caveDegreesPerPixel, caveBeamLength;
-    private bool CaveControls => Chapter == 3 && caveSun && islandStage == 3 && !growingIsland && !finished;
+    private bool CaveControls => Chapter == 3 && caveSun && islandStage == 3 && !growingIsland && !finished && !caveRoadKept;
 
     // Debounce sight changes independently. The original walker uses a second, visual
     // fade interlock before making a newly-lit crossing available to click.
@@ -338,7 +338,7 @@ public sealed partial class GardenPuzzle
     {
         if (!caveSun || islandStage != 3 || growingIsland || finished) return;
         float dt = Time.unscaledDeltaTime;
-        if (!verify && !GardenUiOpen && !moving && !atmosphereMenuOpen && !chicken.IsOrbitDragging && !caveBeamHeld)
+        if (CaveControls && !verify && !GardenUiOpen && !moving && !atmosphereMenuOpen && !chicken.IsOrbitDragging && !caveBeamHeld)
         {
             float key = 0f;
             if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.UpArrow)) key += 1f;
@@ -501,6 +501,11 @@ public sealed partial class GardenPuzzle
     private void UpdateCaveLightMarks()
     {
         bool inner = at == CaveBend || at == exit;
+        bool idle = !moving && !growingIsland && !GardenUiOpen && !finished && islandStage == 3;
+        bool gallery = at is LowerEave or UpperEave || cursor.rail?.path.to is LowerEave or UpperEave;
+        ShowRouteMark(caveTowerDot, idle && (at == station || gallery && at != UpperEave));
+        ShowRouteMark(caveReturnDot, idle && gallery);
+        ShowRouteMark(caveDeskStep, idle && !inner && at != station && !gallery);
         // Let the illuminated geometry teach the interaction; no floating ribbons.
         ShowRouteMark(caveBendLanding, keeperSpoken && CaveStairsReady && !inner);
         ShowRouteMark(caveFinalLanding, at == CaveBend && CaveStairsReady);
