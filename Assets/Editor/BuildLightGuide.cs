@@ -21,7 +21,7 @@ public static class BuildLightGuide
         PlayerSettings.SetArchitecture(target, 1);
         var graphics = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]);
         SerializedProperty included = graphics.FindProperty("m_AlwaysIncludedShaders");
-        foreach (string name in new[] { "Huishan/Route Light", "Huishan/Distant Islands", "Huishan/Wayfinding Dot", "Huishan/Cave Light Fade", "Huishan/Air Weather", "Huishan/Fireflies", "Huishan/RockSpring", "Huishan/Architecture Glow", "Huishan/RiceGrain", "Hidden/Huishan/Island Growth" })
+        foreach (string name in new[] { "Huishan/Route Light", "Huishan/Exit Light", "Huishan/Distant Islands", "Huishan/Wayfinding Dot", "Huishan/Cave Light Fade", "Huishan/Air Weather", "Huishan/Fireflies", "Huishan/RockSpring", "Huishan/Architecture Glow", "Huishan/RiceGrain", "Hidden/Huishan/Island Growth" })
         {
             Shader shader = Shader.Find(name);
             if (!shader) throw new InvalidOperationException($"The {name} shader is missing.");

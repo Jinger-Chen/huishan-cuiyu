@@ -62,7 +62,7 @@ public sealed partial class GardenPuzzle
         caveDeskStep = AddWayfindingDot(StoneMarkPosition(stops[station].position), CaveWhite, flat: true);
         caveApproach = AddCue(approach, CaveWhite, .047f, .15f);
         caveBendLanding = AddWayfindingDot(StoneMarkPosition(new Vector3(-1.38f, 3.85f, 5.48f)), CaveWhite, flat: false);
-        caveFinalLanding = AddWayfindingDot(StoneMarkPosition(stops[exit].position), CaveWhite, flat: false);
+        caveFinalLanding = AddWayfindingDot(StoneMarkPosition(stops[exit].position) + Vector3.up * .11f, CaveWhite, flat: false);
         caveSlit = AddCaveLight("洞内天光", new Vector3(-1.38f, 5.55f, 5.55f), CaveWhite, 2.4f, .42f);
         caveBenchLight = AddCaveLight("洞内石坪的反光", new Vector3(-1.02f, 5.21f, 5.65f), CaveWhite, 2.1f, .63f);
         var oldLight = GameObject.Find("Cool light inside Hanguang Cave");
@@ -206,6 +206,7 @@ public sealed partial class GardenPuzzle
         yield return new WaitForSeconds(.8f);
         if (GoTo(CaveBend) || GoTo(exit) || CaveStairsReady || !caveBeam.gameObject.activeInHierarchy || caveSun.type != LightType.Spot)
         { Fail("At rest the spotlight must be visible, but not the stairs."); yield break; }
+        if (!CheckExitLight(false)) yield break;
         yield return SaveImage(directory, "cave-shadow");
         if (previousDeskSeals != 0)
         {
@@ -230,6 +231,7 @@ public sealed partial class GardenPuzzle
         yield return SaveImage(directory, "cave-lit-stairs");
         if (!DragCaveBeamTo(CaveStepFocus + 8f)) { Fail("Cannot drag the lit beam off the stairs."); yield break; }
         yield return new WaitForSecondsRealtime(.95f);
+        if (!CheckExitLight(false)) yield break;
         if (caveStairs.enabled || caveStairContact.enabled || FindPath(CaveBend) != null)
         { Fail("A misaligned beam must hide the stairs and remove contact."); yield break; }
         if (!DragCaveBeamTo(CaveStepFocus)) { Fail("Cannot re-aim the spotlight."); yield break; }
@@ -241,6 +243,7 @@ public sealed partial class GardenPuzzle
         if (finished || at != CaveBend || !caveFinalLanding.Showing || FindPath(exit) == null || FindPath(station) == null)
         { Fail("The same spotlight must allow the return and onward routes with no second gate."); yield break; }
         yield return new WaitForSeconds(.58f);
+        if (!CheckExitLight(true)) yield break;
         yield return SaveImage(directory, "cave-open-turn");
         if (!CaveClickLanding(exit)) { Fail("Cannot click the final cave stop"); yield break; }
         yield return new WaitWhile(() => moving);

@@ -24,6 +24,14 @@
 
 在 Mac 上构建后，执行 `Tools/make-poetry-preview.sh "/完整路径/游戏.app"` 会在游戏旁边生成一个可双击的第三景入口。请将两个应用放在一起，保留本体文件名。
 
+## 通关出口的光
+
+完成当前场景的开路条件后，出口的光会在约 0.6 秒内亮起。白点仍可点击，收集米粒不影响通关。水乐亭的光从瀑后洞口照向洞外，知鱼桥的光位于东峰望台下方的斜阶尽头。寻诗径补诗后，诗亭竹林侧和背岚小洞同时亮起。涵光洞的光落在最后一段石阶上方，走上石阶前移开天光会让出口光随之熄灭。
+
+- 在 [GardenPuzzle.ExitLight.cs](Assets/Scripts/GardenPuzzle.ExitLight.cs) 调整各处的门槛位置、洞内方向、半宽、高度与来路坡度。洞口和最终停步点可以有一段距离。新增的光不参与碰撞。
+- [ExitLight.shader](Assets/GardenData/Shaders/ExitLight.shader) 根据正交相机的深度在可见范围内投光，露天诗亭单独处理。[BuildLightGuide.Mac](Assets/Editor/BuildLightGuide.cs) 会把它加入 Mac 构建。
+- 四景通行测试同时检查开局和通关时的亮灭。单测寻诗径后山时使用 `-garden-audit <空目录> -garden-audit-poetry -garden-poetry-route`。另加 `-garden-poetry-side` 可先走到未解锁的后山洞口，再回亭补诗并从侧台离开。
+
 ## 金色米粒
 
 [查看四景拾米路线图](Docs/rice-routes.png) · [调整米粒位置](Assets/Scripts/GardenPuzzle.RiceGrains.cs)

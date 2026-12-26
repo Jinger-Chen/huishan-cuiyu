@@ -213,6 +213,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
         else BuildIslandStages();
         ResetWalk();
         BuildChapterRiceGrains();
+        BuildExitLight();
         chicken.PlaceOnRoute(stops[0].position, Vector3.zero, 1);
         if (Chapter == 0 && !solved) StartCoroutine(FirstSpringSound());
         string[] args = Environment.GetCommandLineArgs();
@@ -234,6 +235,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
         if (cavePorcelainStone) Destroy(cavePorcelainStone);
         if (caveStairShardMaterial) Destroy(caveStairShardMaterial);
         if (caveStairMoteMaterial) Destroy(caveStairMoteMaterial);
+        if (exitLight) Destroy(exitLight);
         if (cueMaterial) Destroy(cueMaterial);
         if (filmCursor) Destroy(filmCursor);
         if (dotMaterial) Destroy(dotMaterial);
@@ -276,6 +278,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
                 ReturnToBank();
             return;
         }
+        TickExitLight();
         UpdateCues();
         TickRiceGrains();
         if (ShowingRice) return;

@@ -8,6 +8,17 @@ public sealed partial class GardenPuzzle
     private static GardenAtmosphere.Mode? expectedAtmosphere;
     private static readonly (float yaw, float pitch)[] StageViews = { (0, 0), (68, 14) };
 
+    private bool CheckExitLight(bool lit)
+    {
+        bool Ready(Transform sill) => sill && sill.gameObject.activeInHierarchy == lit &&
+            !sill.GetComponent<Collider>() && sill.GetComponent<MeshRenderer>().sharedMaterial == exitLight;
+        if (exitLight && exitLight.shader.isSupported && Ready(exitThreshold) &&
+            (Chapter != 2 || Ready(secondThreshold)) && (lit ? exitIllumination > .5f : exitIllumination == 0))
+            return true;
+        Fail($"Exit light mismatch, expected lit={lit} at {at}, reveal={exitIllumination:F2}");
+        return false;
+    }
+
     private IEnumerator CheckGame(string directory)
     {
         if (!interfaceFont || !interfaceFont.HasCharacter('遊') || !interfaceFont.HasCharacter('冊') ||
@@ -20,6 +31,7 @@ public sealed partial class GardenPuzzle
         Debug.Log($"GARDEN FONT {Chapter + 5}: {interfaceFont.name} ({string.Join(", ", interfaceFont.fontNames)})");
         Directory.CreateDirectory(directory);
         yield return new WaitForSecondsRealtime(1);
+        if (!CheckExitLight(false)) yield break;
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-garden-poetry-route") >= 0)
         {
             if (Chapter == 3)
@@ -94,6 +106,7 @@ public sealed partial class GardenPuzzle
         if (Chapter == 0 && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-garden-pond-quick") >= 0)
             yield break;
         if (Chapter > 0 && islandStage != 3) { Fail("The final rise was missed."); yield break; }
+        if (!CheckExitLight(true)) yield break;
         if (!CanLeave) { Fail("Cannot leave after completing the route"); yield break; }
         if (!GardenMusic.DebugMuted || music.isPlaying || !AuditBuildingSurfaces())
         { Fail("The completed scene has an unexpected finish or debug music"); yield break; }
@@ -266,6 +279,7 @@ public sealed partial class GardenPuzzle
         if (viaSide)
         {
             yield return Rear("early");
+            if (!CheckExitLight(false)) yield break;
             if (CanLeave || PoetryExitOpen) { Fail("Bypassed the keeper"); yield break; }
             yield return Tap(stamp,backFromCave,"return");
         }
@@ -273,6 +287,7 @@ public sealed partial class GardenPuzzle
         yield return AuditCompleteKeeperDialogue();
         yield return new WaitForSecondsRealtime(.96f);
         if (!PoetryExitOpen || !poetryExitCue.Showing) { Fail("Side exit did not open"); yield break; }
+        if (!CheckExitLight(true)) yield break;
         if (viaSide) yield return Tap(exit,poetryExitCue,"exit");
         else yield return Rear("late");
         if (!CanLeave) { Fail("Unable to leave poetry"); yield break; }
@@ -914,6 +929,7 @@ public sealed partial class GardenPuzzle
             Fail($"The waterfall is visible straight through the cave entrance at x={eye.x:F2}");
             yield break;
         }
+        if (!CheckExitLight(true)) yield break;
         yield return SaveImage(directory, "05-cave-mouth");
         viewRig.Rotate(1);
         yield return new WaitForSecondsRealtime(.64f);
@@ -1176,6 +1192,7 @@ public sealed partial class GardenPuzzle
             { Fail($"Incorrect bridge exit at {at} after selecting {stop}"); yield break; }
             if (stop == FishCaveMouth)
             {
+                if (!CheckExitLight(true)) yield break;
                 yield return SaveImage(directory,"06-cave-arrival");
                 break;
             }

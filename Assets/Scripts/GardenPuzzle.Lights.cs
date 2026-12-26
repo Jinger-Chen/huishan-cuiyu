@@ -37,6 +37,7 @@ public sealed partial class GardenPuzzle
             Update();
         }
 
+        internal void Outline() => properties.SetFloat("_InkEdge",1f);
         internal void Pulse() => pulseTime = Time.unscaledTime;
         internal void Stay(bool value) => steady = value;
         internal void Visible(bool value) { visible = value; Update(); }
