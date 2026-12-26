@@ -49,6 +49,12 @@
 
 在洞内转角，如果漏了瞩新楼的米粒，点右下角「回矚新樓拾米」即可折返。回来时石阶依然亮着。点击出口亮处、前方台阶、白点或「循光出洞」走到止步台。米粒不作为通关门槛。
 
+### 天光石阶
+
+光束照稳后，九级石板从洞口向洞内逐级铺开。每一级先展开前沿，再顺着前一级的边缘向上接合。天光移开时按相反顺序收回。九级全部就位后，石阶恢复为原模型，碎片散去，白点与行走判定同时启用。站在石阶上或已经进洞时，道路继续保留。
+
+[CaveSun](Assets/Scripts/GardenPuzzle.CaveSun.cs) 复用 [Paving](Assets/Scripts/GardenPuzzle.Paving.cs) 的踏面识别和切分方法。动画中石阶和光晕读取同一份临时网格，尚未显现的踏面没有可见面积。更改原模型时，检查 `CAVE TREADS` 日志中的级数以及显现、收回两个方向的中间画面。
+
 用 `-garden-audit <空目录> -garden-audit-cave` 检查先登楼再出洞的 3/3 路线。加 `-garden-cave-late` 检查登阶后回楼补齐，加 `-garden-cave-direct` 检查 2/3 直接通关。分别查看日志中的 `CAVE RICE PASSED` 和 `CAVE SPOTLIGHT PASSED`。
 
 ## 知鱼桥后山路线

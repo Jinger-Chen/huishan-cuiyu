@@ -240,6 +240,40 @@ public sealed partial class GardenPuzzle
         }
     }
 
+    private IEnumerator AuditCaveTreads(string directory, bool opening)
+    {
+        float deadline = Time.realtimeSinceStartup + CaveStairRevealDuration + .65f;
+        bool pictures = Array.IndexOf(Environment.GetCommandLineArgs(), "-garden-audit-cave") >= 0;
+        var checkpoints = opening ? new[] {.06f, .24f, .43f, .62f, .79f} : new[] {.44f};
+        foreach (float point in checkpoints)
+        {
+            while (opening ? caveStepState.Weight < point : caveStepState.Weight > point)
+            {
+                if (Time.realtimeSinceStartup > deadline) { Fail("Cave step animation stalled."); yield break; }
+                yield return null;
+            }
+            if (caveTreads.Count != 9 || !caveMovingFlight || !caveStairs.enabled ||
+                caveFlight.sharedMesh != caveMovingFlight || caveStairContact.enabled)
+            { Fail("The cave must show only the sliced, non-walkable treads during the reveal."); yield break; }
+
+            int first = 0, visible = 0;
+            foreach (var tread in caveTreads)
+            {
+                if (caveDrawnWeight > tread.start) ++visible;
+                else for (int i = first; i < tread.end; ++i)
+                    if (caveFramePoints[i] != tread.pivot)
+                    { Fail("A hidden tread still contributes geometry to the glow mask."); yield break; }
+                first = tread.end;
+            }
+            Debug.Log($"CAVE TREADS opening={opening} progress={caveDrawnWeight:F3} visible={visible}/9");
+            if (pictures)
+            {
+                string label = opening ? "open" : "close";
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(directory, $"cave-{label}-{Mathf.RoundToInt(point*100):00}.png"));
+            }
+        }
+    }
+
     private IEnumerator AuditCave(string directory)
     {
         if (!GameObject.Find(KeeperModels[3]) || stops[station].label != "守境人守候的石坪" ||
@@ -277,13 +311,17 @@ public sealed partial class GardenPuzzle
             yield return AuditTowerReturn(directory, 2);
         }
         if (!DragCaveBeamTo(CaveStepFocus)) { Fail("The visible beam must accept a direct mouse drag."); yield break; }
-        yield return new WaitForSecondsRealtime(CaveStairRevealDuration + .40f);
+        yield return AuditCaveTreads(directory, true);
+        yield return new WaitForSecondsRealtime(.56f);
+        if (caveFlight.sharedMesh != caveWholeFlight || (caveStairShardRoot && caveStairShardRoot.gameObject.activeSelf))
+        { Fail("The restored flight must be a single original mesh with no loose shards."); yield break; }
         if (!CaveStairsReady || !caveStairContact.enabled || !caveStairs.enabled || !caveBendLanding.Showing ||
             FindPath(CaveBend) == null || caveFinalLanding.Showing)
         { Fail($"The centered spotlight must reveal and restore the original flight (angle {caveSunAngle:F1}, length {caveBeamLength:F2}, lit {caveStepState.Lit}, contact {caveStairContact.enabled})."); yield break; }
         yield return SaveImage(directory, "cave-lit-stairs");
         if (!DragCaveBeamTo(CaveStepFocus + 8f)) { Fail("Cannot drag the lit beam off the stairs."); yield break; }
-        yield return new WaitForSecondsRealtime(.95f);
+        yield return AuditCaveTreads(directory, false);
+        yield return new WaitForSecondsRealtime(.52f);
         if (!CheckExitLight(false)) yield break;
         if (caveStairs.enabled || caveStairContact.enabled || FindPath(CaveBend) != null)
         { Fail("A misaligned beam must hide the stairs and remove contact."); yield break; }

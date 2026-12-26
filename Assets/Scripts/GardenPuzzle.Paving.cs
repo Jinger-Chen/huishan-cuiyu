@@ -183,20 +183,7 @@ public sealed partial class GardenPuzzle
         {
             Bounds box = part.Key;
             List<int> faces = part.Value;
-            // Each real tread has a broad horizontal top with two triangles.
-            // Bevels, perforated rails and fine inlay never qualify as treads.
-            var tops = new SortedDictionary<int,Bounds>();
-            for (int k=0; k<faces.Count; k+=3)
-            {
-                Vector3 a = points[faces[k]], b = points[faces[k+1]], c = points[faces[k+2]];
-                if (Mathf.Abs(b.y-a.y) > .001f || Mathf.Abs(c.y-a.y) > .001f ||
-                    Vector3.Cross(b-a,c-a).y < .055f) continue;
-                int level = Mathf.RoundToInt(a.y*1000);
-                if (!tops.TryGetValue(level,out Bounds top)) top = new Bounds(a,Vector3.zero);
-                top.Encapsulate(a); top.Encapsulate(b); top.Encapsulate(c);
-                tops[level] = top;
-            }
-            var treads = new List<Bounds>(tops.Values);
+            var treads = TreadTops(points, faces);
             if (treads.Count >= 3 && IsFlight(treads))
             {
                 var slabs = SliceTreads(faces,treads,Vertex);
@@ -212,7 +199,7 @@ public sealed partial class GardenPuzzle
                 for (int k=0; k<faces.Count; k+=3)
                     output.Face(Vertex(faces[k]),Vertex(faces[k+1]),Vertex(faces[k+2]));
                 // Long connected rails can also have broad horizontal caps.
-                bool trim = tops.Count == 0 || box.size.y > .4f ||
+                bool trim = treads.Count == 0 || box.size.y > .4f ||
                     Mathf.Min(box.size.x,box.size.z) < .1f;
                 var center = box.center;
                 center.y = box.max.y;
@@ -227,6 +214,24 @@ public sealed partial class GardenPuzzle
         result.bounds = bounds;
         if (steps > 0) Debug.Log($"PAVING {run}: {steps} treads on {source.name}");
         return result;
+    }
+
+    private static List<Bounds> TreadTops(Vector3[] points, List<int> faces)
+    {
+        // Each real tread has a broad horizontal top with two triangles.
+        // Bevels, perforated rails and fine inlay never qualify as treads.
+        var tops = new SortedDictionary<int,Bounds>();
+        for (int k=0; k<faces.Count; k+=3)
+        {
+            Vector3 a = points[faces[k]], b = points[faces[k+1]], c = points[faces[k+2]];
+            if (Mathf.Abs(b.y-a.y) > .001f || Mathf.Abs(c.y-a.y) > .001f ||
+                Vector3.Cross(b-a,c-a).y < .055f) continue;
+            int level = Mathf.RoundToInt(a.y*1000);
+            if (!tops.TryGetValue(level,out Bounds top)) top = new Bounds(a,Vector3.zero);
+            top.Encapsulate(a); top.Encapsulate(b); top.Encapsulate(c);
+            tops[level] = top;
+        }
+        return new List<Bounds>(tops.Values);
     }
 
     private static bool IsFlight(List<Bounds> tops)

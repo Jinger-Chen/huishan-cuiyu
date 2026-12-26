@@ -26,6 +26,11 @@ public sealed partial class GardenPuzzle
     private readonly List<Collider> caveOccluders = new();
     private readonly List<(Transform piece, Vector3 rest, Vector3 drift, float phase, float spin, float size, float stepOrder)> caveStairShards = new();
     private Renderer caveStairs;
+    private MeshFilter caveFlight;
+    private Mesh caveWholeFlight, caveMovingFlight;
+    private Vector3[] caveRestPoints, caveFramePoints;
+    private readonly List<(int end, Vector3 pivot, Vector3 side, float start)> caveTreads = new();
+    private float caveDrawnWeight = -1f;
     private Collider caveStairContact;
     private Path caveStairPath, caveInnerPath;
     private float caveSunAngle = CaveSunHome, caveSunTarget = CaveSunHome;
@@ -35,9 +40,9 @@ public sealed partial class GardenPuzzle
     private float caveBeamPressAngle, caveDegreesPerPixel, caveBeamLength;
     private bool CaveControls => Chapter == 3 && caveSun && islandStage == 3 && !growingIsland && !finished && !caveRoadKept;
 
-    // Debounce sight changes independently. The original walker uses a second, visual
-    // fade interlock before making a newly-lit crossing available to click.
+    // Complete the last tread at the same instant the path becomes walkable.
     private const float CaveReadyWeight = .86f;
+    private const float CaveTreadSpan = .17f;
     private const float CaveStairRevealDuration = 1.45f / TrailRevealSpeed;
 
     private sealed class CaveLightState
@@ -88,7 +93,7 @@ public sealed partial class GardenPuzzle
             cavePorcelainStone.SetFloat("_HaloStrength", .65f);
             cavePorcelainStone.SetFloat("_LitEmissionScale", .70f);
             cavePorcelainStone.SetFloat("_IsFragment", 0f);
-            cavePorcelainStone.SetFloat(CaveReveal, 0f);
+            cavePorcelainStone.SetFloat(CaveReveal, 1f);
 
             caveStairShardMaterial = new Material(porcelainShader) { name = "Cave stair shards · porcelain" };
             caveStairShardMaterial.renderQueue = (int)RenderQueue.Geometry + 451;
@@ -106,7 +111,9 @@ public sealed partial class GardenPuzzle
             filter.sharedMesh = rest;
             var child = NewPiece(filter.transform, true);
             child.name = "天光 · 原石階";
-            child.GetComponent<MeshFilter>().sharedMesh = stairs;
+            caveFlight = child.GetComponent<MeshFilter>();
+            caveFlight.sharedMesh = caveWholeFlight = stairs;
+            PrepareCaveTreads(stairs);
             caveStairs = child.GetComponent<Renderer>();
             caveStairs.sharedMaterial = caveStone;
             caveStairs.shadowCastingMode = ShadowCastingMode.Off;
@@ -154,6 +161,96 @@ public sealed partial class GardenPuzzle
         if (!caveStairs || !caveStairContact) Debug.LogError("CAVE LIGHT: original stair geometry was not found.");
     }
 
+    // The porcelain and the glow mask must use the same geometry. Partition
+    // once along the real flight axis, including the risers and bevels. The
+    // unsliced mesh is kept for the final pose and never drawn underneath.
+    private void PrepareCaveTreads(Mesh stairs)
+    {
+        Vector3[] points = stairs.vertices, normals = stairs.normals;
+        Color[] colors = stairs.colors;
+        var faces = new List<int>(stairs.triangles);
+        var tops = TreadTops(points, faces);
+        if (tops.Count < 2 || !IsFlight(tops))
+        {
+            Debug.LogWarning("Cave treads not found. Showing the complete flight only at the walking threshold.");
+            return;
+        }
+        GapVertex Vertex(int i) => new(points[i], points[i], normals[i],
+            colors.Length == points.Length ? colors[i] : Color.white, Vector2.zero);
+        var pieces = SliceTreads(faces, tops, Vertex);
+        var result = new GapBuffer();
+        var times = new List<Vector2>();
+        for (int i = 0; i < pieces.Length; ++i)
+        {
+            var center = tops[i].center;
+            var stride = i == 0 ? tops[1].center - center : center - tops[i-1].center;
+            var edge = center - new Vector3(.5f * stride.x, stride.y, .5f * stride.z);
+            float start = (CaveReadyWeight - CaveTreadSpan) * i / (pieces.Length - 1);
+            result.Append(pieces[i]);
+            var side = Vector3.Cross(Vector3.up, stride).normalized;
+            caveTreads.Add((result.Count, edge, side, start));
+            while (times.Count < result.Count) times.Add(new Vector2(start, CaveTreadSpan));
+        }
+        caveMovingFlight = result.Make("天光 · 逐級鋪石");
+        caveMovingFlight.SetUVs(1, times);
+        caveMovingFlight.MarkDynamic();
+        mechanismMeshes.Add(caveMovingFlight);
+        caveRestPoints = caveMovingFlight.vertices;
+        caveFramePoints = new Vector3[caveRestPoints.Length];
+    }
+
+    private void PoseCaveTreads(float raw)
+    {
+        float phase = Mathf.Min(raw, CaveReadyWeight);
+        if (phase == caveDrawnWeight) return;
+        caveDrawnWeight = phase;
+        bool whole = phase >= CaveReadyWeight;
+        caveStairs.enabled = whole || (phase > 0 && caveMovingFlight);
+        if (whole || !caveStairs.enabled)
+        {
+            caveFlight.sharedMesh = caveWholeFlight;
+            if (cavePorcelainStone) cavePorcelainStone.SetFloat(CaveReveal, 1f);
+            return;
+        }
+
+        // Grow flat treads out of the preceding lip. All vertices of an
+        // unopened stone coincide. Reversing the light retraces the same pose.
+        int first = 0;
+        Vector3 lip = caveTreads[0].pivot;
+        for (int index = 0; index < caveTreads.Count; ++index)
+        {
+            var tread = caveTreads[index];
+            float t = Mathf.Clamp01((phase - tread.start) / CaveTreadSpan);
+            // Spread the leading edge across the flight first, then lay the
+            // stone away from that edge. Keep adjacent slabs in contact even
+            // while the preceding stone is still extending or withdrawing.
+            float depth = Mathf.SmoothStep(0, 1, t);
+            if (t >= 1f)
+                Array.Copy(caveRestPoints, first, caveFramePoints, first, tread.end - first);
+            else if (t <= 0f)
+                Array.Fill(caveFramePoints, tread.pivot, first, tread.end - first);
+            else
+            {
+                float width = Mathf.SmoothStep(0, 1, t * 2f);
+                for (int i = first; i < tread.end; ++i)
+                {
+                    Vector3 delta = caveRestPoints[i] - tread.pivot;
+                    Vector3 across = tread.side * Vector3.Dot(delta, tread.side);
+                    caveFramePoints[i] = lip + delta * depth + across * (width - depth);
+                }
+            }
+            if (index + 1 < caveTreads.Count)
+            {
+                Vector3 next = caveTreads[index + 1].pivot;
+                lip = t >= 1f ? next : lip + (next - tread.pivot) * depth;
+            }
+            first = tread.end;
+        }
+        caveMovingFlight.SetVertices(caveFramePoints);
+        if (caveFlight.sharedMesh != caveMovingFlight) caveFlight.sharedMesh = caveMovingFlight;
+        if (cavePorcelainStone) cavePorcelainStone.SetFloat(CaveReveal, phase);
+    }
+
     private void BuildCaveStairShards()
     {
         if (!caveStairShardMaterial) return;
@@ -170,8 +267,8 @@ public sealed partial class GardenPuzzle
             float side = (i % 2 == 0 ? -1f : 1f) * (.26f + .24f * Mathf.Repeat(i * .618f, 1f));
             float heightOffset = .06f + .36f * Mathf.Repeat(i * .438f + .19f, 1f);
             Vector3 rest = new(centerX + side, baseY + heightOffset, z + (Mathf.Repeat(i * .37f, 1f) - .5f) * .18f);
-            Vector3 drift = new(side * 1.35f, -.48f - .28f * (i % 3), (Mathf.Repeat(i * .73f, 1f) - .5f) * .35f);
-            float size = i % 6 == 0 ? .24f : .095f + .028f * (i % 4);
+            Vector3 drift = new(side * .36f, -.06f, (Mathf.Repeat(i * .73f, 1f) - .5f) * .18f);
+            float size = .045f + .012f * (i % 4);
             var piece = new GameObject($"石階碎片 {i + 1:00}");
             piece.transform.SetParent(caveStairShardRoot, false);
             piece.transform.localPosition = rest;
@@ -363,12 +460,10 @@ public sealed partial class GardenPuzzle
         {
             float raw = caveStepState.Weight;
             float weight = Mathf.SmoothStep(0, 1, raw);
-            caveStairs.enabled = raw > .001f;
+            PoseCaveTreads(raw);
             Material mat = caveStone ? caveStone : caveFade;
             if (caveStairs.sharedMaterial != mat) caveStairs.sharedMaterial = mat;
             float crest = Mathf.Sin(raw * Mathf.PI);
-            if (cavePorcelainStone)
-                cavePorcelainStone.SetFloat(CaveReveal, raw);
             if (mat == caveFade)
                 CaveShadeSurface(caveStairs, Color.white, raw, .32f * weight + .65f * crest);
             else
@@ -404,7 +499,7 @@ public sealed partial class GardenPuzzle
     private void UpdateCaveStairShards(float raw)
     {
         if (!caveStairShardRoot) return;
-        bool visible = raw > .005f;
+        bool visible = raw > .005f && raw < CaveReadyWeight;
         if (caveStairShardRoot.gameObject.activeSelf != visible)
             caveStairShardRoot.gameObject.SetActive(visible);
         if (!visible) return;
@@ -412,15 +507,20 @@ public sealed partial class GardenPuzzle
         for (int i = 0; i < caveStairShards.Count; i++)
         {
             var shard = caveStairShards[i];
-            float localReveal = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(shard.stepOrder * .55f, shard.stepOrder * .55f + .45f, raw));
+            float start = shard.stepOrder * (CaveReadyWeight - CaveTreadSpan);
+            float localReveal = Mathf.SmoothStep(0f, 1f, (raw - start) / CaveTreadSpan);
+            if (localReveal <= 0 || localReveal >= 1)
+            {
+                shard.piece.localScale = Vector3.zero;
+                continue;
+            }
             float transitionSwirl = Mathf.Sin(localReveal * Mathf.PI);
             Vector3 bob = new(
                 Mathf.Sin(t * .42f + shard.phase) * .08f,
                 Mathf.Sin(t * .65f + shard.phase * 1.5f) * .11f + transitionSwirl * .14f,
                 Mathf.Cos(t * .36f + shard.phase) * .08f);
             shard.piece.localPosition = Vector3.Lerp(shard.rest + shard.drift, shard.rest, localReveal) + bob;
-            float scaleBoost = 1f + transitionSwirl * .32f;
-            shard.piece.localScale = Vector3.one * (shard.size * localReveal * scaleBoost);
+            shard.piece.localScale = Vector3.one * (shard.size * transitionSwirl);
             float spinRate = shard.spin * (1f + transitionSwirl * 2.4f);
             shard.piece.localRotation = Quaternion.Euler(
                 (i * 53 + t * spinRate * 32f) % 360f,

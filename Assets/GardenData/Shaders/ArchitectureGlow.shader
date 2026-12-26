@@ -40,13 +40,10 @@ Shader "Huishan/Architecture Glow"
             float wave = 0;
             if (_CaveReveal < .999)
             {
-                float3 worldPos = mul(unity_ObjectToWorld, v.vertex).xyz;
-                float progress = saturate((worldPos.z - 4.88) / 2.28);
-                float reveal = smoothstep(progress * 0.56, progress * 0.56 + 0.44, _CaveReveal);
-                float lift = 1.0 - reveal;
-                float bounce = sin(reveal * 3.14159265) * lift * 0.065;
-                v.vertex.y += -lift * lift * 0.72 + bounce;
-                wave = exp(-pow((reveal - 0.55) * 3.4, 2.0)) * step(0.01, _CaveReveal);
+                // Geometry is already in its animated pose, including the halo
+                // pass. Only light the edge of the tread currently opening.
+                float t = saturate((_CaveReveal - v.texcoord1.x) / max(v.texcoord1.y, .001));
+                wave = 4 * t * (1 - t);
             }
             o.porcelainGrab = ComputeGrabScreenPos(UnityObjectToClipPos(v.vertex));
             o.stepWave = wave;
@@ -104,7 +101,7 @@ Shader "Huishan/Architecture Glow"
             // falls on the reference ruin. A face turned away from it must
             // fall well down the scale, or every surface clips to the same
             // white and the building reads as a flat cut-out.
-            half3 keyDir = _CaveReveal >= 0 ? normalize(half3(-.45,.72,-.53)) : normalize(half3(-.45,.72,-.53));
+            half3 keyDir = normalize(half3(-.45,.72,-.53));
             half key = saturate(.50 + .50*dot(n,keyDir));
             if (_Translucency < .001 && _Part > 1.5 && _Part < 2.5)
             {
