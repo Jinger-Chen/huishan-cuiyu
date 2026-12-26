@@ -1,4 +1,23 @@
-# 惠山 · 知魚幻境隨魚游
+# 惠山 · 知鱼幻境（翠羽版）
+
+**Unity 6000.6.6f1**　·　后四景可编辑工程　·　主分支 `main`
+
+第一次加入项目，请先用 GitHub Desktop 克隆仓库，在 Unity Hub 添加仓库根目录。等待资源导入，打开 [05 水乐亭](<Assets/Scenes/05 水乐亭.unity>)，按 **Play** 开始。
+
+[组员协作与版本恢复](CONTRIBUTING.md) · [场景](Assets/Scenes) · [游戏脚本](Assets/Scripts) · [编辑器工具](Assets/Editor)
+
+| 想修改的内容 | 从这里开始 |
+| --- | --- |
+| 水乐亭、知鱼桥、寻诗径、涵光洞 | [四个场景](Assets/Scenes) 和 [关卡逻辑](Assets/Scripts/GardenPuzzle.cs) |
+| 守境人对话和米粒收集 | [对话](Assets/Scripts/GardenPuzzle.Dialogue.cs) 和 [米粒](Assets/Scripts/GardenPuzzle.RiceGrains.cs) |
+| 翠羽模型和步态 | [角色预制体](Assets/GardenData/Cuiyu/Cuiyu.prefab)、[行走动画](Assets/Scripts/ChickenWalk.cs) 和 [模型导入](Assets/Editor/CuiyuImport.cs) |
+| Mac 构建 | [BuildLightGuide.Mac](Assets/Editor/BuildLightGuide.cs)，默认输出到 `Builds/` |
+
+在 **Issues** 认领任务，说明会修改哪些场景或预制体。在自己的分支提交，再用 **Pull Request** 合回 `main`。每次添加、移动或删除资源时，一起提交对应的 `.meta`。
+
+---
+
+以下保留原工程的玩法和美术说明。文中提到的独立参考包、Blender 原档与演示影片不包含在本仓库中。
 
 Unity 版本為 6000.6.6f1。解壓後在 Unity Hub 加入這個專案目錄，開啟 Assets/Scenes/05 水乐亭.unity 並點擊 Play。專案已儲存四景及建置順序。若要重新建置 Apple 晶片版，使用 Garden 選單的 Build light guide for Mac。
 
