@@ -14,7 +14,6 @@ public sealed partial class GardenPuzzle
     private RenderTexture ricePortrait;
     private CommandBuffer riceDraw;
     private GUIStyle riceTitle;
-    private Texture2D riceLight;
 
     private void BeginRicePickup(GardenRiceGrain grain)
     {
@@ -85,34 +84,26 @@ public sealed partial class GardenPuzzle
         riceLens.aspect = 1;
         riceDraw = new CommandBuffer { name = "米粒 · 金色切面" };
         riceLens.AddCommandBuffer(CameraEvent.AfterForwardOpaque,riceDraw);
-
-        const int size = 96;
-        riceLight = new Texture2D(size,size,TextureFormat.RGBA32,false) { wrapMode = TextureWrapMode.Clamp };
-        for (int y=0; y<size; ++y)
-        for (int x=0; x<size; ++x)
-        {
-            float r = new Vector2(x+.5f-size/2f,y+.5f-size/2f).magnitude / (size/2f);
-            riceLight.SetPixel(x,y,new Color(1,1,1,Mathf.Pow(Mathf.Clamp01(1-r*r),4)));
-        }
-        riceLight.Apply(false,true);
     }
 
     private static float RiceEase(float start, float end, float age) =>
         Mathf.SmoothStep(0,1,Mathf.InverseLerp(start,end,age));
 
-    private static float RiceVeil(float age) =>
+    private static float RiceBlur(float age) =>
         RiceEase(0,.32f,age) * (1 - RiceEase(RiceReturns,RiceDuration,age));
 
     private void RenderRice(float age)
     {
-        riceFrost.SetStrength(RiceVeil(age));
-        float reveal = RiceEase(0,RiceLands,age);
-        float turn = RiceEase(.04f,1.24f,age);
-        float glint = Mathf.Exp(-Mathf.Pow((age-RiceLands)*8,2));
-        Quaternion rotation = Quaternion.AngleAxis(-31 + 7*reveal - 4*turn,Vector3.forward) *
-                              Quaternion.Euler(-8+10*reveal, -12 + 148*reveal + 66*turn,0);
+        riceFrost.SetStrength(RiceBlur(age));
+        float rise = RiceEase(0, RiceLands, age);
+        float turn = RiceEase(.12f, RiceReturns, age);
+        float home = RiceEase(RiceReturns, RiceDuration, age);
+        float settle = Mathf.Sin(Mathf.PI * RiceEase(.32f,.77f,age));
+        float sweep = Mathf.Lerp(-.18f, 1.18f, RiceEase(.38f,.86f,age));
+        Quaternion rotation = Quaternion.AngleAxis(-31 + 12*settle + 3*turn - 14*home,Vector3.forward) *
+                              Quaternion.Euler(-8 + 13*rise - 8*turn, -12 + 144*rise + 74*turn + 68*home, 0);
         riceDraw.Clear();
-        presentedRice.DrawPortrait(riceDraw,rotation,glint);
+        presentedRice.DrawPortrait(riceDraw,rotation,sweep);
         riceLens.Render();
     }
 
@@ -122,47 +113,59 @@ public sealed partial class GardenPuzzle
         float age = riceAge;
         float rise = RiceEase(0,RiceLands,age);
         float home = RiceEase(RiceReturns,RiceDuration,age);
-        float veil = RiceVeil(age);
-        float lettering = RiceEase(.22f,.46f,age) * (1 - RiceEase(1,1.22f,age));
-        float stampIn = RiceEase(RiceLands,RiceLands+.16f,age);
-        float accent = Mathf.Sin(Mathf.PI*stampIn);
+        float lettering = RiceEase(.24f,.48f,age) * (1 - RiceEase(1,1.22f,age));
+        float stampIn = RiceEase(RiceLands,RiceLands+.23f,age);
+        float accent = Mathf.Sin(Mathf.PI * stampIn);
         float w = viewport.width, h = viewport.height;
         float unit = Mathf.Min(h,w)/770f;
         Vector2 start = Vector2.Scale(riceOrigin,new Vector2(w,h));
         Vector2 focus = new(w*.5f,h*.44f);
         Vector2 end = Pixels(hud).center;
+        // Pick up from the path, settle briefly, then arc toward the counter.
+        float lift = Mathf.Sin(Mathf.PI*rise), arc = Mathf.Sin(Mathf.PI*home);
+        float settle = Mathf.Sin(Mathf.PI*RiceEase(.30f,.65f,age));
+        float drift = Mathf.Sin(Mathf.PI*RiceEase(.62f,RiceReturns,age));
         Vector2 center = Vector2.Lerp(Vector2.Lerp(start,focus,rise),end,home);
-        center.y -= unit * (40*Mathf.Sin(Mathf.PI*rise) + 21*Mathf.Sin(Mathf.PI*home));
-        float size = Mathf.Lerp(Mathf.Lerp(h*riceStartSize,216*unit,rise) + 8*unit*accent,15*unit,home);
+        center.x += unit * ((start.x < focus.x ? 25 : -25)*lift + (end.x < focus.x ? 43 : -43)*arc);
+        center.y -= unit * (37*lift + 6*settle + 4*drift + 24*arc);
+        float size = Mathf.Lerp(Mathf.Lerp(h*riceStartSize,216*unit,rise) + 13*unit*settle,15*unit,home);
         int count = ChapterGrainCount(Chapter);
         Color old = GUI.color;
-        void ImageAt(Texture image,Vector2 pos,float diameter,Color tint)
+        void Grain(Vector2 pos,float diameter,Color tint)
         {
             GUI.color = tint;
-            GUI.DrawTexture(new Rect(pos.x-diameter*.5f,pos.y-diameter*.5f,diameter,diameter),image);
+            GUI.DrawTexture(new Rect(pos.x-diameter*.5f,pos.y-diameter*.5f,diameter,diameter),ricePortrait);
         }
-        if (!riceFrost.isActiveAndEnabled)
-        {
-            // Retain contrast on devices that cannot run the filter.
-            GUI.color = new Color(.025f,.084f,.102f,.83f*veil);
-            GUI.DrawTexture(new Rect(0,0,w,h),Texture2D.whiteTexture);
-        }
-        ImageAt(riceLight,center,size*1.92f,new(1,.94f,.76f,.15f*veil));
-        ImageAt(ricePortrait,center,size,new(1,1,1,1-RiceEase(1.33f,RiceDuration,age)));
+        // No full-screen wash or halo. If blur isn't supported, keep the scene clear.
+        Grain(center,size,new(1,1,1,1-RiceEase(1.34f,RiceDuration,age)));
         if (lettering > 0)
         {
             riceTitle ??= Typeface(TextAnchor.MiddleCenter);
             riceTitle.fontSize = Mathf.Max(13,Mathf.RoundToInt(25*unit));
             float baseline = focus.y + (154 + 9*(1-lettering))*unit;
-            GUI.color = new Color(1,.97f,.88f,lettering);
+            // Reverse only the type on bright garden palettes. No panel behind it.
+            bool bright = GardenLook.LightBackground;
+            Color ink = new(.065f,.17f,.17f,1f);
+            Color pearl = new(1,.99f,.94f,1f);
+            Color shade = bright ? pearl : ink;
+            shade.a = (bright ? .54f : .74f)*lettering;
+            GUI.color = shade;
+            GUI.Label(new Rect(0,baseline-25*unit+1.2f*unit,w,50*unit),"金色米粒",riceTitle);
+            Color title = bright ? ink : pearl;
+            title.a = lettering;
+            GUI.color = title;
             GUI.Label(new Rect(0,baseline-25*unit,w,50*unit),"金色米粒",riceTitle);
             for (int i=0; i<GrainsPerChapter; ++i)
             {
+                float appear = RiceEase(.22f+.045f*i,.40f+.045f*i,age);
                 float light = i < count-1 ? 1 : i == count-1 ? stampIn : 0;
                 float pulse = i == count-1 ? accent : 0;
-                Vector2 mark = new(w*.5f+(i-1)*26*unit,baseline+39*unit);
-                if (pulse > 0) ImageAt(riceLight,mark,48*unit,new(1,.93f,.72f,pulse*.38f));
-                ImageAt(ricePortrait,mark,(19+6*pulse)*unit,new(1,1,1,lettering*Mathf.Lerp(.25f,1,light)));
+                Vector2 mark = new(w*.5f+(i-1)*27*unit,baseline+(39+7*(1-appear)-5*pulse)*unit);
+                float diameter = (20 + 7*pulse)*unit*appear;
+                float opacity = lettering*appear;
+                float offset = light*1.7f*unit;
+                Grain(mark + Vector2.down*offset,diameter*(1+.11f*light),new(.08f,.20f,.22f,(.56f+.16f*light)*opacity));
+                if (light > 0) Grain(mark,diameter,new(1,1,1,opacity*light));
             }
         }
         GUI.color = old;
@@ -180,6 +183,5 @@ public sealed partial class GardenPuzzle
         }
         riceDraw?.Release();
         if (ricePortrait) Destroy(ricePortrait);
-        if (riceLight) Destroy(riceLight);
     }
 }

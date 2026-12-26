@@ -323,11 +323,11 @@ public sealed partial class GardenPuzzle
 
         Vector3 feet = chicken.transform.position;
         CollectRiceGrain(0);
-        foreach (float t in new[] { .24f,.48f,.80f,1.23f })
+        foreach (float t in new[] { .24f,.48f,.60f,.80f,1.23f,1.35f })
         {
             while (riceAge < t && ShowingRice) yield return null;
             if (!ShowingRice || !riceFrost.isActiveAndEnabled || chicken.transform.position != feet || ChapterGrainCount(Chapter) != 1)
-            { Fail("Missing frosted portrait, extra collection or movement during presentation"); yield break; }
+            { Fail("Missing blurred portrait, extra collection or movement during presentation"); yield break; }
             ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(directory,$"rice-{Mathf.RoundToInt(t*100):D3}.png"));
         }
         yield return new WaitWhile(() => ShowingRice);

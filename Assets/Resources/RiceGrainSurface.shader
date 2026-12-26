@@ -3,6 +3,7 @@ Shader "Huishan/RiceGrain"
     Properties
     {
         [HideInInspector] _Portrait ("Close-up", Float) = 0
+        [HideInInspector] _Sweep ("Portrait glint", Float) = -1
         _Glow ("Glow intensity", Range(0.5, 2.5)) = 1.05
     }
     SubShader
@@ -18,7 +19,7 @@ Shader "Huishan/RiceGrain"
             #pragma fragment Frag
             #include "UnityCG.cginc"
 
-            half _Glow, _Portrait;
+            half _Glow, _Portrait, _Sweep;
 
             struct AppData
             {
@@ -30,7 +31,7 @@ Shader "Huishan/RiceGrain"
             struct Varyings
             {
                 float4 pos : SV_POSITION;
-                half3 localNormal : TEXCOORD0;
+                half height : TEXCOORD0;
                 half3 viewNormal : TEXCOORD1;
                 half3 color : COLOR;
             };
@@ -39,7 +40,8 @@ Shader "Huishan/RiceGrain"
             {
                 Varyings o;
                 o.pos = UnityObjectToClipPos(v.vertex);
-                o.localNormal = normalize(v.normal);
+                // Use the full vertex range so the reflection crosses facets smoothly.
+                o.height = .5h + v.vertex.y / .45h + v.vertex.x * .55h;
                 o.viewNormal = normalize(mul((float3x3)UNITY_MATRIX_IT_MV, v.normal));
                 o.color = v.color.rgb;
                 return o;
@@ -84,6 +86,15 @@ Shader "Huishan/RiceGrain"
                 body = lerp(body, half3(1,.985h,.94h), .19h);
                 body *= lerp(.91h,1.02h,smoothstep(0,.92h,facetTone));
                 half3 lit = body * _Glow;
+                // A single reflection travels over the actual facets. Leave
+                // the path grain and all pixels outside its silhouette alone.
+                if (_Portrait > .5h)
+                {
+                    half band = 1 - smoothstep(.015h,.135h,abs(i.height - _Sweep));
+                    half turn = saturate(.45h + .55h * vn.x);
+                    lit *= 1 - .18h * smoothstep(.58h,.95h,abs(vn.x));
+                    lit = lerp(lit, half3(1,1,.99h), band * (.16h + .49h * turn));
+                }
                 #ifndef UNITY_COLORSPACE_GAMMA
                     // The portrait goes through an sRGB render texture and IMGUI.
                     // Match that extra transfer on the path so pickup doesn't change hue.

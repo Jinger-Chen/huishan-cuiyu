@@ -99,10 +99,11 @@ public sealed class GardenRiceGrain : MonoBehaviour
         return !Physics.Raycast(ray, Mathf.Max(0f, depth - .14f), 1, QueryTriggerInteraction.Ignore);
     }
 
-    internal void DrawPortrait(CommandBuffer buffer, Quaternion rotation, float glint)
+    internal void DrawPortrait(CommandBuffer buffer, Quaternion rotation, float sweep)
     {
         if (goldMaterial.HasProperty("_Portrait")) goldMaterial.SetFloat("_Portrait",1);
-        if (goldMaterial.HasProperty("_Glow")) goldMaterial.SetFloat("_Glow",1f+.10f*glint);
+        if (goldMaterial.HasProperty("_Glow")) goldMaterial.SetFloat("_Glow",1f);
+        if (goldMaterial.HasProperty("_Sweep")) goldMaterial.SetFloat("_Sweep",sweep);
         buffer.DrawMesh(grainMesh, Matrix4x4.TRS(Vector3.forward,rotation,Vector3.one), goldMaterial, 0, 0);
     }
 

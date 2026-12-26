@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // The garden camera finishes first. The rice and the type are drawn later
-// by OnGUI, so neither passes through the glass.
+// by OnGUI, so only the scene goes through the blur.
 [DisallowMultipleComponent, RequireComponent(typeof(Camera))]
 public sealed class GardenRiceFrost : MonoBehaviour
 {
@@ -26,7 +26,7 @@ public sealed class GardenRiceFrost : MonoBehaviour
     private static RenderTexture Buffer(RenderTexture source, int divisor)
     {
         var buffer = RenderTexture.GetTemporary(Mathf.Max(1,source.width / divisor),
-            Mathf.Max(1,source.height / divisor), 0, RenderTextureFormat.ARGB32);
+            Mathf.Max(1,source.height / divisor), 0, source.format);
         buffer.wrapMode = TextureWrapMode.Clamp;
         buffer.filterMode = FilterMode.Bilinear;
         return buffer;
