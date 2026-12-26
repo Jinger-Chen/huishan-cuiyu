@@ -155,7 +155,7 @@ public sealed partial class GardenPuzzle
             case 1:
                 if (!keeperSpoken) return observation;
                 if (!solved) return station;
-                return EastStepsReady ? exit : stamp;
+                return EastStepsReady ? FishTrailNext : stamp;
             case 2:
                 sound = RouteSound.Wind;
                 if (stamped && at == stamp) return exit;

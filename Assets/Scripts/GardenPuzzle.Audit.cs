@@ -239,9 +239,13 @@ public sealed partial class GardenPuzzle
             { Fail("Saved poetry did not reappear at the poetry keeper's table."); yield break; }
             yield return new WaitWhile(() => moving);
         }
-        if (islandStage != 3 || !GoTo(exit)) { Fail("The exit is closed on a return journey."); yield break; }
-        yield return new WaitWhile(() => moving);
-        Debug.Log($"ISLAND REVISIT PASSED {Chapter+5}");
+        if (Chapter == 1) yield return AuditBridgeTrail(auditDirectory, true);
+        else
+        {
+            if (islandStage != 3 || !GoTo(exit)) { Fail("The exit is closed on a return journey."); yield break; }
+            yield return new WaitWhile(() => moving);
+        }
+        if (CanLeave) Debug.Log($"ISLAND REVISIT PASSED {Chapter+5}");
     }
 
     private IEnumerator AuditPalettes(string directory)
@@ -892,7 +896,7 @@ public sealed partial class GardenPuzzle
         }
         if (islandStage != 1 || growingIsland || FindPath(stamp) != null || FindPath(exit) != null ||
             FindPath(station) != null || HasBridgeFloor(stamp) || HasBridgeFloor(exit) ||
-            fishDock.Showing || fishExitLight.Showing || zhiyuCrossing.Ready || !zhiyuCrossing.HasSupport(false))
+            fishDock.Showing || fishTrailDots[FishEastLanding].Showing || zhiyuCrossing.Ready || !zhiyuCrossing.HasSupport(false))
         { Fail("The main bridge must have a real, impassable gap at entry"); yield break; }
         Transform island = stageIslandRoot;
         if (bridgeSchool == null || bridgeSchool.Length != 7 ||
@@ -970,12 +974,12 @@ public sealed partial class GardenPuzzle
         float deadline = Time.unscaledTime + 8;
         while (growingIsland && Time.unscaledTime < deadline)
         {
-            if (FindPath(stamp) != null || FindPath(exit) != null || fishDock.Showing || fishExitLight.Showing)
+            if (FindPath(stamp) != null || FindPath(exit) != null || fishDock.Showing || fishTrailDots[FishEastLanding].Showing)
             { Fail("The bridge became walkable before the whole gateway was in place"); yield break; }
             yield return null;
         }
         if (islandStage != 2 || !BridgeDeckReady || !zhiyuCrossing.HasSupport(true) || !HasBridgeFloor(stamp) ||
-            HasBridgeFloor(exit) || FindPath(stamp) == null || FindPath(exit) != null || fishExitLight.Showing || stamped)
+            HasBridgeFloor(exit) || FindPath(stamp) == null || FindPath(exit) != null || fishTrailDots[FishEastLanding].Showing || stamped)
         { Fail("The bridge should reach the fish inlay, but the east stair must still be hidden"); yield break; }
         yield return SaveImage(directory, "06-main-bridge-connected");
         yield return CaptureGardenStage(directory, 2);
@@ -984,7 +988,7 @@ public sealed partial class GardenPuzzle
         yield return new WaitWhile(() => moving || growingIsland);
         yield return new WaitForSecondsRealtime(.55f);
         if (at != stamp || !EastStepsReady || (collected & 2) == 0 || !HasBridgeFloor(exit) ||
-            FindPath(exit) == null || !fishExitLight.Showing || !zhiyuCrossing.HasSupport(true))
+            FindPath(exit) == null || !fishTrailDots[FishEastLanding].Showing || !zhiyuCrossing.HasSupport(true))
         { Fail("Arriving at the fish inlay should collect the seal and reveal the east stair"); yield break; }
         Debug.Log("GARDEN BRIDGE STAGES PASSED: copper catch, whole gateway, fish inlay, east stair");
         yield return SaveImage(directory, "06-main-bridge-far-bank");
@@ -1007,8 +1011,72 @@ public sealed partial class GardenPuzzle
             viewRig.ClearStationView();
             yield return new WaitForSecondsRealtime(.85f);
         }
-        if (!AuditRouteDot(exit, fishExitLight)) { Fail("The east stair dot does not lead to the next scene"); yield break; }
-        yield return new WaitWhile(() => moving);
+        yield return AuditBridgeTrail(directory, false);
+    }
+
+    private IEnumerator AuditBridgeTrail(string directory, bool revisit)
+    {
+        Physics.SyncTransforms();
+        foreach (var rail in walkRails)
+        {
+            if (rail.path.to <= FishEastLanding) continue;
+            bool Supported(float distance)
+            {
+                Vector3 p = rail.Sample(Mathf.Clamp(distance, 0, rail.Length));
+                return Physics.Raycast(p + Vector3.up*.18f, Vector3.down, out RaycastHit hit, .37f,
+                    1, QueryTriggerInteraction.Ignore) && hit.normal.y > .60f;
+            }
+            // Allow for the bevel between adjacent stone treads.
+            for (float d = 0; d < rail.Length; d += .08f)
+                if (!Supported(d) && !Supported(d+.025f) && !Supported(d-.025f))
+                { Fail($"Missing bridge floor {rail.path.from}-{rail.path.to} at {rail.Sample(d):F3}"); yield break; }
+        }
+
+        var order = revisit
+            ? new[] { FishEastLanding, FishFork, FishRidge, FishLookout, FishRidge, FishCaveSteps, FishCaveMouth }
+            : new[] { FishEastLanding, FishFork, FishWillowFork, FishWestBend, FishLowBend,
+                      FishRearLanding, FishCaveSteps, FishCaveMouth };
+        yield return new WaitForSecondsRealtime(1.15f);
+        foreach (int stop in order)
+        {
+            var dot = fishTrailDots[stop];
+            Vector2 screen = View.WorldToScreenPoint(dot.Position);
+            Debug.Log($"TRAIL walk {at}->{stop} shown={dot.Showing} screen={screen} hit={RouteDotAt(screen)}");
+            if (CanLeave || !dot.Showing || RouteDotAt(screen) != stop ||
+                !(revisit && stop == FishCaveMouth ? TryWalkToSurface(screen) && moving : AuditRouteDot(stop,dot)))
+            { Fail($"Bridge trail tap failed at {at}->{stop}"); yield break; }
+            yield return new WaitWhile(() => moving);
+            if (at != stop || CanLeave != (stop == FishCaveMouth))
+            { Fail($"Incorrect bridge exit at {at} after selecting {stop}"); yield break; }
+            if (stop == FishCaveMouth)
+            {
+                yield return SaveImage(directory,"06-cave-arrival");
+                break;
+            }
+            yield return new WaitForSecondsRealtime(1.1f);
+            yield return SaveImage(directory,"06-trail-" + stop);
+            if (stop == FishWillowFork)
+            {
+                if (!AuditRouteDot(FishRidge,fishTrailDots[FishRidge]))
+                { Fail("Cannot take the cross-stair from the willow landing"); yield break; }
+                yield return new WaitWhile(() => moving);
+                if (at != FishRidge || CanLeave || !GoTo(FishWillowFork))
+                { Fail("Cannot retrace the cross-stair"); yield break; }
+                yield return new WaitWhile(() => moving);
+                yield return new WaitForSecondsRealtime(1.1f);
+            }
+            if (stop == FishWestBend)
+            {
+                if (!GoTo(0)) { Fail("Cannot descend to the west bank"); yield break; }
+                yield return new WaitWhile(() => moving);
+                yield return new WaitForSecondsRealtime(1.15f);
+                if (at != 0 || CanLeave || !AuditRouteDot(FishWestBend,fishTrailDots[FishWestBend]))
+                { Fail("Cannot rejoin the trail from the west bank"); yield break; }
+                yield return new WaitWhile(() => moving);
+                yield return new WaitForSecondsRealtime(1.1f);
+            }
+        }
+        Debug.Log($"TRAIL PASSED revisit={revisit}, cave={at}");
     }
 
     private bool AuditSelectStop(int stop)

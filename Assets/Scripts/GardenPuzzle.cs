@@ -281,7 +281,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
         if (CanLeave)
         {
             if (exitSince < 0) exitSince = Time.unscaledTime;
-            if (Time.unscaledTime > exitSince + (Chapter == 0 ? WaterCaveFadeSeconds : .54f)) Continue();
+            if (Time.unscaledTime > exitSince + (Chapter is 0 or 1 ? WaterCaveFadeSeconds : .54f)) Continue();
             return;
         }
         exitSince = -1;
@@ -381,7 +381,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
     private bool CanLeave => !finished && !moving && at == exit && (Chapter == 3 ||
         stamped && (!HasKeeperDialogue || keeperSpoken) &&
         (Chapter != 0 || waterCoupletSolved && waterCaveTraversed) &&
-        (Chapter == 2 || solved) && (collected & requiredSeals) == requiredSeals);
+        (Chapter != 1 || EastStepsReady) && (Chapter == 2 || solved) && (collected & requiredSeals) == requiredSeals);
 
     private void Continue()
     {

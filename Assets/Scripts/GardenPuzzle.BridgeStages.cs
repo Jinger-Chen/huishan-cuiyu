@@ -22,6 +22,11 @@ public sealed partial class GardenPuzzle
         // ConfigureZhiyuCrossing has already cut the main span. Its moving
         // children stay attached to the near bank, under WaterGap's control.
         bridgeTerraces = new BridgeTerraces(rises[3],BridgeRipple());
+        // This mesh contains only the four stone slabs of the willow landing.
+        // Its exported Water layer prevents taps, floor snapping and footsteps.
+        var paving = stageFloorRoot.Find("Water | 06｜北汀回游与柳荫");
+        if (paving && paving.GetComponent<MeshCollider>()) paving.gameObject.layer = 0;
+        ShadeBridgeCave();
         StageIsland(BridgePart,bridgeTerraces);
         StageObject(transform.Find("主橋 · 魚紋"), 2);
         StageObject(transform.Find("東岸臨池石欄"), 2);
@@ -206,7 +211,7 @@ public sealed partial class GardenPuzzle
             SetShoreRailContacts(true);
         }
         UpdateFishRoutes();
-        (stage == 2 ? fishDock : fishExitLight).Pulse();
+        (stage == 2 ? fishDock : fishTrailDots[FishEastLanding]).Pulse();
         ShowRouteFeedback(FishHint(), 3.5f);
     }
 }

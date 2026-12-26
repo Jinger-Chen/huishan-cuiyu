@@ -167,7 +167,7 @@ public sealed partial class GardenPuzzle
         if (filming) DrawRecordingCues(viewport, width, height);
         GUI.EndGroup();
 
-        if (Chapter == 0 && CanLeave)
+        if (Chapter is 0 or 1 && CanLeave)
         {
             if (input.type == EventType.Repaint && exitSince >= 0)
             {

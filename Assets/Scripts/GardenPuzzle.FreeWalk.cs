@@ -119,6 +119,9 @@ public sealed partial class GardenPuzzle
         if (Chapter == 2 && (PondPassageHit(screen, false) || PondPassageHit(screen, true)))
             return GoTo(at == PoetryGallery ? PoetryGalleryTurn : PoetryGallery);
         if (!TryProjectWalkTarget(screen, out WalkSpot target)) return false;
+        // A tap on the threshold finishes the last stride under the rock lip.
+        if (Chapter == 1 && target.rail?.path.to == FishCaveMouth &&
+            target.metres >= target.rail.Length - .45f) return GoTo(exit);
         if (Chapter == 3 && target.rail != null)
         {
             // Do not strand the walker halfway up a flight that can fade.

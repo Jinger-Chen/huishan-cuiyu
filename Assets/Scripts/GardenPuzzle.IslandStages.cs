@@ -333,7 +333,7 @@ public sealed partial class GardenPuzzle
             if (raisingBridgeSteps) bridgeTerraces.Grow(t);
             else rise.Grow(t,Chapter);
             if (auditRise && raisingBridgeSteps &&
-                (EastStepsReady || fishExitLight.Showing || rise.floor.gameObject.activeSelf ||
+                (EastStepsReady || fishTrailDots[FishEastLanding].Showing || rise.floor.gameObject.activeSelf ||
                  !bridgeTerraces.InSequence(t)))
                 Fail("The east stair unlocked early or a bridge terrace moved out of sequence.");
             if (auditRise && raisingBridgeSteps && !firstSteps && trailTime>.45f)

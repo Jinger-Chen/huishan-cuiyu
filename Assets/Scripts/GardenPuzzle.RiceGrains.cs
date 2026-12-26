@@ -66,7 +66,7 @@ public sealed partial class GardenPuzzle
             case 1:
                 PlaceGrain(0, 0, observation, .54f);                   // 主桥西段
                 PlaceGrain(1, 0, WestWater, .76f);                     // 西岸临水阶
-                PlaceGrain(2, 4, exit, .48f);                         // 东岸上山
+                PlaceGrain(2, 4, FishEastLanding, .48f);                         // 东岸上山
                 break;
             case 2:
                 PlaceGrain(0, PoetryEntranceLook, PoetryFork, .58f);   // 透景石上方

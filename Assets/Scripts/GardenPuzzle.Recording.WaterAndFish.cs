@@ -141,14 +141,21 @@ public sealed partial class GardenPuzzle
         yield return FilmWait(.8f);
         yield return FilmWalk(stamp, "循白點過橋，走到魚紋旁", () => AuditRouteDot(stamp, fishDock));
         filmCaption = "魚趣籤入冊，東岸石階與背山升起";
-        yield return FilmWait(() => EastStepsReady && fishExitLight.Showing, "Waiting for the east stair");
+        yield return FilmWait(() => EastStepsReady && fishTrailDots[FishEastLanding].Showing, "Waiting for the east stair");
         yield return FilmWait(1.1f);
         ToggleBook();
         filmCaption = "魚趣籤已收入遊園冊";
         yield return FilmWait(1.8f);
         ToggleBook();
         yield return FilmWait(.65f);
-        yield return FilmWalk(exit, $"拾取東岸米粒（3/3），沿石階前往{BookChapters[2]}", () => AuditRouteDot(exit, fishExitLight));
+        yield return FilmWalk(FishEastLanding, "拾取東岸米粒（3/3），沿石階上山",
+            () => AuditRouteDot(FishEastLanding, fishTrailDots[FishEastLanding]));
+        foreach (int landing in new[] { FishFork, FishWillowFork, FishWestBend, FishLowBend,
+                                       FishRearLanding, FishCaveSteps, FishCaveMouth })
+        {
+            yield return FilmWait(1.15f);
+            yield return FilmWalk(landing, BridgeTrailHint(), () => AuditRouteDot(landing, fishTrailDots[landing]));
+        }
         if (!CanLeave) Fail("The filmed bridge route did not reach its exit");
         yield return FilmWait(1.0f);
     }

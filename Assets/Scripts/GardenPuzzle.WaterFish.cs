@@ -12,7 +12,7 @@ public sealed partial class GardenPuzzle
     private const int FishCrossingGate = 13;
     private static bool zhiyuCrossingOpened;
     private Transform fishCatch, fishCatchBase;
-    private LightCue fishCatchGlow, fishStationLight, fishDock, fishExitLight;
+    private LightCue fishCatchGlow, fishStationLight, fishDock;
     private Material FishBridgeStone => GameObject.Find("Garden · real-time island geometry").transform
         .Find("Solid | 06 建筑 · 知鱼石桥").GetComponent<MeshRenderer>().sharedMaterial;
     private Vector2 fishCatchPress;
@@ -307,7 +307,6 @@ public sealed partial class GardenPuzzle
         bridgeSchool = SpringPuzzleFish.BridgeSchool(GameObject.Find("Garden · real-time island geometry").transform);
 
         int eastBank = exit;
-        exit = stops.Length;
         stops[observation] = new Stop { label = "守境人 · 橋上", position = new(.30f, .95f, .70f) };
         stops[station] = new Stop { label = "主橋斷口", position = new(1.12f, .945f, .49f) };
         stops[stamp] = new Stop { label = "對岸橋段", position = new(2.98f, .861f, .42f) };
@@ -326,7 +325,7 @@ public sealed partial class GardenPuzzle
             new() { from = station, to = stamp, gate = FishCrossingGate, bends = new Vector3[]
                 { new(1.53f,.9315f,.42f), new(2.17f,.913f,.42f), new(2.79f,.8895f,.42f) } },
             new() { from = stamp, to = eastBank, gate = FishEastGate, bends = new Vector3[] { new(3.92f,.82f,.42f) } },
-            new() { from = eastBank, to = exit, gate = FishEastGate, bends = new Vector3[]
+            new() { from = eastBank, to = FishEastLanding, gate = FishEastGate, bends = new Vector3[]
             {
                 new(5.12f,.79f,.86f), new(5.12f,.89f,1.12f), new(5.12f,1.0f,1.36f),
                 new(5.12f,1.10f,1.68f), new(5.12f,1.21f,1.92f), new(5.12f,1.31f,2.16f),
@@ -337,7 +336,7 @@ public sealed partial class GardenPuzzle
         westWaterDot = AddStopDot(WestWater, FishLight);
         fishStationLight = AddStopDot(station, FishLight);
         fishDock = AddStopDot(stamp, FishLight);
-        fishExitLight = AddStopDot(exit, FishLight);
+        ConfigureBridgeTrail();
         Vector3 mounting = StoneMarkPosition(new Vector3(1.25f, .945f, .88f));
 
         fishCatchBase = DressedStone("白玉扣 · 石底座", transform, mounting + Vector3.up * .014f,
@@ -378,13 +377,13 @@ public sealed partial class GardenPuzzle
         bool ashore = !viewRig.FishEyeActive;
         bool allowSwim = ashore && (keeperSpoken || fishSwimUnlocked);
         ShowRouteMark(westWaterDot, allowSwim && !growingIsland && at != WestWater &&
-            (at == 0 || at == observation || at == stamp || at == exit));
+            (at == 0 || at == observation || at == stamp));
         bool findCatch = ashore && !solved;
         ShowRouteMark(fishStationLight, allowSwim && !solved && at != station);
         ShowRouteMark(fishCatchGlow, findCatch && keeperSpoken && at == station && bridgeDiveThisVisit);
         ShowRouteMark(fishDock, ashore && BridgeDeckReady && at != stamp &&
             (!EastStepsReady || at == observation || at == station || at == 0 || at == WestWater));
-        ShowRouteMark(fishExitLight, ashore && EastStepsReady && at != exit);
+        ShowBridgeTrail(ashore && EastStepsReady);
     }
 
     private void FishArrival(int stop)
@@ -392,7 +391,8 @@ public sealed partial class GardenPuzzle
         routeFeedbackUntil = 0;
         if (CanRideFish && (stop == WestWater || !bridgeDiveThisVisit))
             RideFish();
-        else if (stop != exit) viewRig.ClearStationView();
+        else if (stop >= FishEastLanding && EastStepsReady) FrameBridgeTrail(stop);
+        else viewRig.ClearStationView();
 
         if (stop == stamp && BridgeDeckReady && islandStage == 2)
         {
@@ -409,7 +409,7 @@ public sealed partial class GardenPuzzle
         if (!keeperSpoken && !fishSwimUnlocked) return "先點橋上的白點，與莊子對話。";
         if (!keeperSpoken) return "隨小魚游一趟體會樂趣，再回橋上找守境人補全「知□」。";
         if (growingIsland) return islandStage == 1 ? "對岸的石坊與橋面正從水中升起。" : "東岸的石階正沿山展開。";
-        if (EastStepsReady) return "沿主橋直走，從對岸石階離開。";
+        if (EastStepsReady) return BridgeTrailHint();
         if (BridgeDeckReady) return "點魚紋旁的白點，過橋收下魚趣籤。";
         if (at == station) return bridgeDiveThisVisit ? "點斷口旁的白玉扣，升起橋板和石坊。" : "點「魚的視角」，隨魚去看看橋底。";
         return bridgeDiveThisVisit ? "回主橋斷口，點白玉扣接通橋面。" : "循橋上的白點到斷口，化作小魚看看橋底。";
@@ -421,7 +421,8 @@ public sealed partial class GardenPuzzle
         if (!keeperSpoken) keeperLight.Pulse();
         else if (!solved && at == station) fishCatchGlow.Pulse();
         else if (!solved) fishStationLight.Pulse();
-        else (EastStepsReady ? fishExitLight : fishDock).Pulse();
+        else if (!EastStepsReady) fishDock.Pulse();
+        else if (FishTrailNext >= 0) fishTrailDots[FishTrailNext].Pulse();
         ShowRouteFeedback(FishHint(), 2.5f);
     }
 
