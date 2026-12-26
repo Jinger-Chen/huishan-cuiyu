@@ -21,7 +21,8 @@ public sealed partial class GardenPuzzle
     {
         // ConfigureZhiyuCrossing has already cut the main span. Its moving
         // children stay attached to the near bank, under WaterGap's control.
-        StageIsland(BridgePart);
+        bridgeTerraces = new BridgeTerraces(rises[3],BridgeRipple());
+        StageIsland(BridgePart,bridgeTerraces);
         StageObject(transform.Find("主橋 · 魚紋"), 2);
         StageObject(transform.Find("東岸臨池石欄"), 2);
         StageObject(transform.Find("池邊石階護欄"), 2);
@@ -29,6 +30,126 @@ public sealed partial class GardenPuzzle
         // objects themselves. Keep them off until the new stonework settles.
         SetShoreRailContacts(false);
         UpdateFishRoutes();
+    }
+
+    private BridgeTerraces bridgeTerraces;
+
+    // A single short wake below the inlay. It never registers as a walk target.
+    private LightCue BridgeRipple()
+    {
+        var points = new Vector3[49];
+        for (int i = 0; i < points.Length; ++i)
+        {
+            float a = 2 * Mathf.PI * i / (points.Length - 1);
+            points[i] = new Vector3(Mathf.Cos(a),0,Mathf.Sin(a));
+        }
+        LightCue wake = AddCue(points,new Color(.73f,1f,.96f),.026f,.65f);
+        wake.line.useWorldSpace = false;
+        wake.Position = new Vector3(stops[stamp].position.x,-.125f,-.58f);
+        wake.Visible(false);
+        return wake;
+    }
+
+    // Follow the actual switchbacks. Each flight, its rail and supporting rock
+    // share a transform. Only the first flight rests on the already raised bank.
+    private sealed class BridgeTerraces
+    {
+        private const int East = 10, North = 11, West = 12, High = 13;
+        public const float SillTime = 1.08f, JoinTime = 2.04f, SummitTime = 2.78f;
+        private readonly IslandRise rise;
+        private readonly LightCue wake;
+        public readonly Transform walk, west, summit;
+
+        public BridgeTerraces(IslandRise rise, LightCue wake)
+        {
+            this.rise = rise;
+            this.wake = wake;
+            walk = new GameObject("北汀 · 回折石徑").transform;
+            west = new GameObject("西岸 · 柳下石階").transform;
+            summit = new GameObject("背山 · 三段回游").transform;
+            walk.SetParent(rise.rock,false);
+            west.SetParent(rise.rock,false);
+            summit.SetParent(rise.rock,false);
+        }
+
+        public int Section(string name, Bounds bounds)
+        {
+            // Cut at the joints between whole pieces, including the western
+            // landing at x = -1.19. Do not cut through the steps or balusters.
+            if (name.Contains("知鱼桥东岸叠阶与回转台") || name.Contains("统一尺度石阶") ||
+                name.Contains("北汀回游与柳荫"))
+            {
+                if (bounds.Equals(default(Bounds))) return -1;
+                Vector3 c = bounds.center;
+                if (c.z > 3.9f) return High;
+                if (c.x < -1.19f) return West;
+                return c.x > 4.58f ? East : North;
+            }
+            if (name.Contains("背岸三段回游石阶") || name.Contains("东峰背岩小洞") ||
+                name.Contains("贴合旧岩的背坡") || name.Contains("背坡岩床与石台收边") ||
+                name.Contains("石阶、转台与外侧石栏")) return High;
+            return North;
+        }
+
+        public bool Place(Transform part, int section)
+        {
+            Transform parent = section switch {
+                East => rise.path, North => walk, West => west, High => summit, _ => null
+            };
+            if (!parent) return false;
+            part.SetParent(parent,true);
+            return true;
+        }
+
+        public bool InSequence(float t)
+        {
+            static bool Correct(Transform part, float time, float start, float end) =>
+                part.childCount > 0 && part.gameObject.activeInHierarchy == (time > start) &&
+                (time < end || part.localScale == Vector3.one && part.localPosition == Vector3.zero);
+            return Correct(rise.path,t,.10f,SillTime) && Correct(walk,t,.86f,JoinTime) &&
+                Correct(west,t,1.12f,JoinTime) && Correct(summit,t,1.87f,SummitTime);
+        }
+
+        public void Grow(float t)
+        {
+            float Ease(float a, float b) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,t));
+            if (!rise.rock.gameObject.activeSelf)
+            {
+                walk.gameObject.SetActive(false);
+                west.gameObject.SetActive(false);
+                summit.gameObject.SetActive(false);
+                rise.rock.gameObject.SetActive(true);
+                wake.Visible(true);
+            }
+            if (wake.Showing)
+            {
+                float wave = Mathf.Clamp01(t/.92f);
+                wake.line.transform.localScale = Vector3.one * (.12f + 1.17f * wave);
+                wake.line.widthMultiplier = .034f * (1f - wave * wave);
+                if (wave >= 1) wake.Visible(false);
+            }
+
+            // Extend from the fixed east sill. Lead slightly in height to clear
+            // the convex turf on the way to the landing, then seat the tread.
+            float run = Ease(.10f,SillTime);
+            float lift = Ease(.10f,.88f);
+            IslandRise.ScaleAround(rise.path,new Vector3(5.57f,.79f,1.01f),
+                new Vector3(Ease(.10f,.53f),lift,run));
+
+            // Meet from both banks so the west flight never sweeps through
+            // the mature willow or the fixed parapet beside the gateway.
+            float across = Ease(.86f,JoinTime);
+            float depth = Ease(.86f,1.65f);
+            IslandRise.ScaleAround(walk,new Vector3(4.60f,1.52f,3.29f),
+                new Vector3(across,depth,depth));
+            float westRun = Ease(1.12f,1.82f);
+            IslandRise.ScaleAround(west,new Vector3(-5.04f,.79f,1.14f),
+                new Vector3(Ease(1.12f,JoinTime),westRun,westRun));
+            float back = Ease(1.87f,SummitTime);
+            IslandRise.ScaleAround(summit,new Vector3(2.21f,2.22f,3.69f),
+                new Vector3(Ease(1.87f,2.63f),back,back));
+            rise.GrowTrees(t,SummitTime,3.14f,.25f);
+        }
     }
 
     private void SetShoreRailContacts(bool enabled)

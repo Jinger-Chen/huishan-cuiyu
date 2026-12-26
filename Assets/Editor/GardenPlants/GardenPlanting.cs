@@ -97,7 +97,7 @@ internal static class GardenPlanting
         }
         else if(chapter==1)
         {
-            Add("西岸老柳",WeepingWillow.Create(3.10f,104),willow,new(-4.53f,.31f,1.77f),164);
+            Add("西岸老柳",WeepingWillow.Create(3.10f,104),willow,new(-4.01f,.31f,1.91f),164);
             Add("石門疏柳",WeepingWillow.Create(2.06f,101),willow,new(4.67f,.32f,-2.39f),-51);
             Add("北岸垂柳",WeepingWillow.Create(2.33f,106),willow,new(5.48f,3.32f,5.78f),14);
             Add("遠汀細柳",WeepingWillow.Create(1.81f,102),willow,new(-3.16f,1.05f,3.82f),51);

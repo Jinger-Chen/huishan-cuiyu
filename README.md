@@ -23,6 +23,14 @@
 
 调位置时，`PlaceGrain` 的四个参数依次是存档槽位、起点、终点和沿这段路走过的比例。路线图的数字为示范拾取顺序，存档槽位保持原有编号。用 `-garden-fresh-preview` 启动 Mac 版本可以从头试玩，不读写游园册进度。
 
+## 知鱼桥后山升阶
+
+用 `-garden-fresh-preview -garden-record-from-bridge` 启动 Mac 版本可直接从知鱼桥开始，不写入个人进度。过桥踏上鱼纹后，东岸石阶先接到转台，两岸石径向中间合拢，最后背山展开、柳树长出。动作仍为 3.22 秒，沿用原来的白点和通行时机。
+
+在 [BridgeTerraces](Assets/Scripts/GardenPuzzle.BridgeStages.cs) 中调整分段与时间。[石材音效](Assets/Scripts/GardenPuzzle.RouteAudio.cs) 共用三个落位时间。改动模型后，检查桥头草坡、西岸老柳、两岸接缝和最上层石栏。碰撞面仍按原始阶段整体启用。
+
+运行 Mac 构建时加上 `-garden-audit <空目录> -garden-record-from-bridge -garden-audit-bridge-only` 可检查首次通行。再加 `-garden-island-revisit` 可验证已有印记时往返过桥。使用两个独立输出目录，检查日志中的 `GARDEN PASS 6` 和重游时的 `ISLAND REVISIT PASSED 6`。
+
 ---
 
 以下保留原工程的玩法和美术说明。文中提到的独立参考包、Blender 原档与演示影片不包含在本仓库中。

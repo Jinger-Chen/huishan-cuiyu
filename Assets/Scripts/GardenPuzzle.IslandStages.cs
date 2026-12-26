@@ -52,7 +52,7 @@ public sealed partial class GardenPuzzle
 
         // The parent starts and ends in identity space. A single transform, including
         // the translation about its footing, preserves every joint in a building.
-        private static void ScaleAround(Transform root, Vector3 pivot, Vector3 amount)
+        public static void ScaleAround(Transform root, Vector3 pivot, Vector3 amount)
         {
             if (amount.y <= 0) return;
             root.localScale = amount;
@@ -77,11 +77,16 @@ public sealed partial class GardenPuzzle
             float building = Ease(1.56f,3.14f,t);
             ScaleAround(hall,hallBase,Vector3.one * building);
             foreach (var item in lamps) item.light.intensity = item.energy * building * building;
-            float sprout = back ? 2.48f : 1.84f;
+            GrowTrees(t, back ? 2.48f : 1.84f);
+        }
+
+        public void GrowTrees(float t, float sprout, float end = 2.95f, float stagger = 1f)
+        {
             if (t < sprout) return;
             foreach (var tree in trees)
             {
-                float leaf = Ease(sprout + tree.delay,2.95f + tree.delay,t);
+                float delay = tree.delay * stagger;
+                float leaf = Mathf.SmoothStep(0,1,Mathf.InverseLerp(sprout + delay,end + delay,t));
                 tree.root.localScale = tree.size * leaf;
             }
             if (!planting.gameObject.activeSelf) planting.gameObject.SetActive(true);
@@ -120,9 +125,17 @@ public sealed partial class GardenPuzzle
         for (int i = 2; i <= 3; i++)
         {
             IslandRise r = rises[i];
-            Sow(r.rock);
+            if (i == 3 && bridgeTerraces != null)
+            {
+                Sow(bridgeTerraces.walk);
+                Sow(bridgeTerraces.west);
+                Sow(bridgeTerraces.summit);
+            }
+            else Sow(r.rock);
             r.Hide();
-            Debug.Log($"ISLAND {Chapter+5} GROUP {i}: rocks={r.rock.childCount-1} paving={r.path.childCount} whole={r.hall.childCount} plants={r.trees.Count} colliders={r.floor.childCount}");
+            if (i == 3 && bridgeTerraces != null)
+                Debug.Log($"BRIDGE TERRACES: east={r.path.childCount} north={bridgeTerraces.walk.childCount-1} west={bridgeTerraces.west.childCount-1} high={bridgeTerraces.summit.childCount-1} colliders={r.floor.childCount}");
+            else Debug.Log($"ISLAND {Chapter+5} GROUP {i}: rocks={r.rock.childCount-1} paving={r.path.childCount} whole={r.hall.childCount} plants={r.trees.Count} colliders={r.floor.childCount}");
         }
         viewRig.RevealFragmentsWith(rises[2].hall);
         Physics.SyncTransforms();
@@ -175,13 +188,20 @@ public sealed partial class GardenPuzzle
             r.trees.Add((node,node.localScale,Mathf.Repeat(.13f*node.position.x+.24f*node.position.z,1)*.28f));
     }
 
-    private void StageIsland(Func<string,Bounds,int> classify)
+    private void StageIsland(Func<string,Bounds,int> classify, BridgeTerraces terraces = null)
     {
         Scan(stageIslandRoot,true);
         Scan(stageFloorRoot,false);
 
         void Scan(Transform container, bool visual)
         {
+            // Split only the drawings into animation units. The immutable ground
+            // still uses the original groups and comes online in one operation.
+            int Group(string name, Bounds bounds)
+            {
+                int stage = classify(name,bounds);
+                return visual && terraces != null && stage == 3 ? terraces.Section(name,bounds) : stage;
+            }
             var nodes = new List<Transform>();
             foreach (Transform node in container)
             {
@@ -194,13 +214,13 @@ public sealed partial class GardenPuzzle
             foreach (Transform node in nodes)
             {
                 bool planted = node.name.StartsWith("園植");
-                int group = classify(node.name,planted ? new Bounds(node.position,Vector3.one*.01f) : default);
+                int group = Group(node.name,planted ? new Bounds(node.position,Vector3.one*.01f) : default);
                 if (group >= 1) { Move(node,group); continue; }
                 Mesh mesh = visual ? node.GetComponent<MeshFilter>()?.sharedMesh : node.GetComponent<MeshCollider>()?.sharedMesh;
                 if (mesh == null) throw new InvalidOperationException("Cannot partition " + node.name);
                 var parts = new SortedDictionary<int,List<int>>();
                 VisitWaterParts(mesh, (bounds,a,b,c) => {
-                    int id = classify(node.name,bounds);
+                    int id = Group(node.name,bounds);
                     if (id < 1) throw new InvalidOperationException("Missing island stage for " + node.name);
                     if (!parts.TryGetValue(id,out var indices)) parts.Add(id,indices = new List<int>());
                     indices.Add(a); indices.Add(b); indices.Add(c);
@@ -227,6 +247,7 @@ public sealed partial class GardenPuzzle
             void Move(Transform part, int group)
             {
                 if (group == 1) return;
+                if (visual && terraces != null && terraces.Place(part,group)) return;
                 if (visual) StageObject(part,group);
                 else part.SetParent(rises[2 + group%2].floor,true);
             }
@@ -286,7 +307,10 @@ public sealed partial class GardenPuzzle
         else if (Chapter == 1 && target == 2)
             viewRig.SetStationView(new Vector3(.15f,.46f,.05f),0,5.86f,7);
         viewRig.EaseIntoView(Chapter == 2 && target == 2 ? 1.40f : 1.02f);
-        if (Chapter != 3 && (Chapter != 1 || target != 2))
+        bool raisingBridgeSteps = target == 3 && bridgeTerraces != null;
+        if (raisingBridgeSteps)
+            PlayRouteSound(RouteSound.Terraces,stops[stamp].position);
+        else if (Chapter != 3 && (Chapter != 1 || target != 2))
             PlayRouteSound(RouteSound.Stone,rise.anchor);
 
         bool auditRise = verify && !filming;
@@ -295,7 +319,12 @@ public sealed partial class GardenPuzzle
         Debug.Log($"ISLAND GROW {tag} stop={at}");
         for (float t=0; ; t+=Time.deltaTime)
         {
-            rise.Grow(t);
+            if (raisingBridgeSteps) bridgeTerraces.Grow(t);
+            else rise.Grow(t);
+            if (auditRise && raisingBridgeSteps &&
+                (EastStepsReady || fishExitLight.Showing || rise.floor.gameObject.activeSelf ||
+                 !bridgeTerraces.InSequence(t)))
+                Fail("The east stair unlocked early or a bridge terrace moved out of sequence.");
             if (auditRise && !low && t>1.42f)
             {
                 low = true;
