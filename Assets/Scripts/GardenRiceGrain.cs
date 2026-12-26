@@ -6,6 +6,7 @@ public sealed class GardenRiceGrain : MonoBehaviour
 {
     private static Mesh grainMesh;
     private static Mesh haloMesh;
+    private static readonly Color IvoryGold = new(1f, .94f, .76f);
     private Camera view;
     private Material goldMaterial, haloMaterial;
     private Transform body, halo;
@@ -41,19 +42,16 @@ public sealed class GardenRiceGrain : MonoBehaviour
 
         Shader grainShader = Resources.Load<Shader>("RiceGrainSurface");
         if (!grainShader) grainShader = Shader.Find("Standard");
-        goldMaterial = new Material(grainShader)
-        {
-            name = "米粒 · 暖金切面",
-            color = new Color(1f, .71f, .16f, 1f)
-        };
+        goldMaterial = new Material(grainShader) { name = "米粒 · 米白淺金切面" };
         if (goldMaterial.HasProperty("_Glow"))
             goldMaterial.SetFloat("_Glow", 1.04f);
         else
         {
+            goldMaterial.color = IvoryGold;
             goldMaterial.SetFloat("_Glossiness", .46f);
             goldMaterial.SetFloat("_Metallic", .08f);
             goldMaterial.EnableKeyword("_EMISSION");
-            goldMaterial.SetColor("_EmissionColor", new Color(1.08f, .72f, .18f));
+            goldMaterial.SetColor("_EmissionColor", IvoryGold);
         }
 
         var bodyNode = new GameObject("米粒 · 晶體") { layer = 2 };
@@ -71,7 +69,7 @@ public sealed class GardenRiceGrain : MonoBehaviour
         if (dotShader)
         {
             haloMaterial = new Material(dotShader) { name = "米粒 · 柔光暈" };
-            haloMaterial.SetColor("_Tint", new Color(1f, .76f, .22f, 1f));
+            haloMaterial.SetColor("_Tint", IvoryGold);
             haloMaterial.SetFloat("_Base", .30f);
             haloMaterial.SetFloat("_Pulse", .12f);
             var haloNode = new GameObject("米粒 · 光暈") { layer = 2 };
@@ -138,7 +136,7 @@ public sealed class GardenRiceGrain : MonoBehaviour
             if (goldMaterial.HasProperty("_Glow"))
                 goldMaterial.SetFloat("_Glow", pulse);
             else
-                goldMaterial.SetColor("_EmissionColor", new Color(1f, .68f, .17f) * pulse);
+                goldMaterial.SetColor("_EmissionColor", IvoryGold * pulse);
         }
     }
 

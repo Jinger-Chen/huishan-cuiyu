@@ -80,14 +80,17 @@ Shader "Huishan/RiceGrain"
                 half edgeSpark = pow(saturate(1.0h - abs(vn.z)), 2.4h) * shadowSide;
                 body += half3(1.00h, 0.82h, 0.32h) * (edgeSpark * 0.24h);
 
-                // The close-up keeps the original light gold, lifted slightly
-                // toward ivory. Distant grains keep their full trail contrast.
-                if (_Portrait > 0.5h)
-                {
-                    body = lerp(body, half3(1,.985h,.94h), .19h);
-                    body *= lerp(.91h,1.02h,smoothstep(0,.92h,facetTone));
-                }
-                return half4(body * _Glow, 1.0h);
+                // Keep the same ivory-gold facets on the path and in the pickup portrait.
+                body = lerp(body, half3(1,.985h,.94h), .19h);
+                body *= lerp(.91h,1.02h,smoothstep(0,.92h,facetTone));
+                half3 lit = body * _Glow;
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    // The portrait goes through an sRGB render texture and IMGUI.
+                    // Match that extra transfer on the path so pickup doesn't change hue.
+                    if (_Portrait < 0.5h)
+                        lit = LinearToGammaSpace(saturate(lit));
+                #endif
+                return half4(lit, 1.0h);
             }
             ENDCG
         }
