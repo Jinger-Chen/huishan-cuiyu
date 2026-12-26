@@ -60,24 +60,30 @@ public sealed partial class GardenPuzzle
             if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
         }
 
-        public void Grow(float t)
+        public void Grow(float t, int chapter)
         {
             static float Ease(float a, float b, float time) => Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,time));
-            // With no building in the second rise, give the rear mountain and
-            // its switchbacks the entire beat, including the turn of the camera.
-            bool back = hall.childCount == 0;
-            float width = Ease(.14f, back ? 2.22f : 1.48f,t);
-            float lift = Ease(.14f, back ? 2.64f : 1.88f,t);
-            float paving = Ease(back ? 1.04f : .84f, back ? 3.10f : 2.08f,t);
-            // The switchbacks and tunnel share a cut in the cliff. Keep the
-            // stair treads aligned with that opening throughout the rise.
-            if (wholeRidge) width = lift = paving = Ease(.20f,3.05f,t);
-            ScaleAround(rock,anchor,new Vector3(width,lift,width));
-            ScaleAround(path,anchor,new Vector3(width,paving,width));
+            // The first bridge reveal includes the moving span. Keep its
+            // existing alignment with the stone gate.
+            if (chapter == 1)
+            {
+                float width = Ease(.14f,1.48f,t);
+                ScaleAround(rock,anchor,new Vector3(width,Ease(.14f,1.88f,t),width));
+                ScaleAround(path,anchor,new Vector3(width,Ease(.84f,2.08f,t),width));
+            }
+            else
+            {
+                // Tunnel mouths and their rock beds share a pivot. The paving
+                // remains invisible until that support is at full size.
+                float ready = wholeRidge ? (chapter == 2 ? PoemBed : CaveBed) : ApproachBed;
+                Vector3 extent = Vector3.one * Ease(wholeRidge ? .20f : .14f,ready,t);
+                ScaleAround(rock,anchor,extent);
+                ScaleAround(path,anchor,extent);
+            }
             float building = Ease(1.56f,3.14f,t);
             ScaleAround(hall,hallBase,Vector3.one * building);
             foreach (var item in lamps) item.light.intensity = item.energy * building * building;
-            GrowTrees(t, back ? 2.48f : 1.84f);
+            GrowTrees(t, hall.childCount == 0 ? 2.48f : 1.84f);
         }
 
         public void GrowTrees(float t, float sprout, float end = 2.95f, float stagger = 1f)
@@ -122,6 +128,7 @@ public sealed partial class GardenPuzzle
             case 2: BuildPoemStages(); break;
             case 3: BuildCaveStages(); break;
         }
+        PreparePaving();
         for (int i = 2; i <= 3; i++)
         {
             IslandRise r = rises[i];
@@ -314,17 +321,23 @@ public sealed partial class GardenPuzzle
             PlayRouteSound(RouteSound.Stone,rise.anchor);
 
         bool auditRise = verify && !filming;
-        bool mid = false, low = false;
+        bool mid = false, low = false, firstSteps = false;
         string tag = $"0{Chapter+5}-rise-{target}";
         Debug.Log($"ISLAND GROW {tag} stop={at}");
         for (float t=0; ; t+=Time.deltaTime)
         {
+            PlayPaving(target,t);
             if (raisingBridgeSteps) bridgeTerraces.Grow(t);
-            else rise.Grow(t);
+            else rise.Grow(t,Chapter);
             if (auditRise && raisingBridgeSteps &&
                 (EastStepsReady || fishExitLight.Showing || rise.floor.gameObject.activeSelf ||
                  !bridgeTerraces.InSequence(t)))
                 Fail("The east stair unlocked early or a bridge terrace moved out of sequence.");
+            if (auditRise && raisingBridgeSteps && !firstSteps && t>.45f)
+            {
+                firstSteps = true;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(auditDirectory,tag+"-treads.png"));
+            }
             if (auditRise && !low && t>1.42f)
             {
                 low = true;
@@ -341,6 +354,7 @@ public sealed partial class GardenPuzzle
             if (t>=3.22f) break;
             yield return null;
         }
+        FinishPaving(target);
         rise.landings.gameObject.SetActive(true);
         rise.floor.gameObject.SetActive(true);
         Physics.SyncTransforms();

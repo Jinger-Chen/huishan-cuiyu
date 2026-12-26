@@ -23,13 +23,20 @@
 
 调位置时，`PlaceGrain` 的四个参数依次是存档槽位、起点、终点和沿这段路走过的比例。路线图的数字为示范拾取顺序，存档槽位保持原有编号。用 `-garden-fresh-preview` 启动 Mac 版本可以从头试玩，不读写游园册进度。
 
-## 知鱼桥后山升阶
+## 四景铺阶
 
-用 `-garden-fresh-preview -garden-record-from-bridge` 启动 Mac 版本可直接从知鱼桥开始，不写入个人进度。过桥踏上鱼纹后，东岸石阶先接到转台，两岸石径向中间合拢，最后背山展开、柳树长出。动作仍为 3.22 秒，沿用原来的白点和通行时机。
+用 `-garden-fresh-preview -garden-record-from-bridge` 启动 Mac 版本可直接从知鱼桥开始，不录屏，也不写入个人进度。接通白玉扣，过桥踩上鱼纹，观察东岸转台、两岸相接处和山顶。每一段山坡到位后，踏石从上方逐级落下，最后安放石栏。下一段山可以在前一段铺路时升起。知鱼桥的整段动作仍为 3.22 秒。
 
-在 [BridgeTerraces](Assets/Scripts/GardenPuzzle.BridgeStages.cs) 中调整分段与时间。[石材音效](Assets/Scripts/GardenPuzzle.RouteAudio.cs) 共用三个落位时间。改动模型后，检查桥头草坡、西岸老柳、两岸接缝和最上层石栏。碰撞面仍按原始阶段整体启用。
+| 场景 | 要检查的地方 |
+| --- | --- |
+| 水乐亭 | 瀑后的折返路接到小洞短阶。前山三处断桥沿用原机关。 |
+| 知鱼桥 | 东岸七级石阶落在草坡上，西岸绕开老柳，背山石径接到东峰洞口。 |
+| 寻诗径 | 方塘上方的石阶接到候云处。乘云抵达后，石路从高台向背崖两侧铺开。 |
+| 涵光洞 | 右侧檐廊支路和洞外背阶分段铺设。洞内暗阶仍由天光机关控制。 |
 
-运行 Mac 构建时加上 `-garden-audit <空目录> -garden-record-from-bridge -garden-audit-bridge-only` 可检查首次通行。再加 `-garden-island-revisit` 可验证已有印记时往返过桥。使用两个独立输出目录，检查日志中的 `GARDEN PASS 6` 和重游时的 `ISLAND REVISIT PASSED 6`。
+[铺阶脚本](Assets/Scripts/GardenPuzzle.Paving.cs) 按原模型的水平踏面临时切分石板，给切口补面。每级的起始时间由 `StoneTime` 按场景坐标计算，[着色器](Assets/GardenData/Shaders/GardenGrowth.shader) 控制落差。完成后恢复原网格和材质，白点和碰撞面按原时机启用。更换模型或改名后，请复查各段的识别数量、顺序和拐角。知鱼桥的山体分段在 [BridgeTerraces](Assets/Scripts/GardenPuzzle.BridgeStages.cs)，其中三个落位时间也用于[石材音效](Assets/Scripts/GardenPuzzle.RouteAudio.cs)。
+
+运行 Mac 构建时加上 `-garden-audit <空目录>` 可检查四景通行。日志应出现各段的 `PAVING` 记录和 `GARDEN ALL CHAPTERS PASSED`。单测知鱼桥时另加 `-garden-record-from-bridge -garden-audit-bridge-only`。再用独立的空目录并加上 `-garden-island-revisit` 可验证已有印记时往返过桥，检查 `ISLAND REVISIT PASSED 6`。
 
 ---
 

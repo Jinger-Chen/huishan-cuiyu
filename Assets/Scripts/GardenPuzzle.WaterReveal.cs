@@ -11,10 +11,17 @@ public sealed partial class GardenPuzzle
     // Begin once the rock supports the plinth, alongside the willow and treads.
     private const float PavilionStart = 2.04f;
     private const float PavilionEnd = 3.72f;
-    private enum Bud { Shelf, Branch, Stair, Willow }
+    private enum Bud { Shelf, Branch, Stair, Willow, Paving }
 
     private static Mesh PrepareGrowth(Mesh source, string name, bool rear)
     {
+        if (rear && name.StartsWith("Solid |"))
+        {
+            if (name.Contains("瀑后小山洞")) return PaveStones(source,PavingRun.FallsExit);
+            if (name.Contains("三折背山阶") || name.Contains("石阶、转台与外侧石栏") ||
+                name.Contains("背坡岩床与石台收边")) return PaveStones(source,PavingRun.Spring);
+        }
+
         Mesh animated = Instantiate(source);
         var points = source.vertices;
         var roots = new Vector4[points.Length];
@@ -75,19 +82,6 @@ public sealed partial class GardenPuzzle
                     Plant(new(-.94f,.46f,3.38f), .38f + .12f*top, 1.44f);
                 else if (name.StartsWith("Rock |"))
                     Plant(new(-1.5f,.28f,3.38f), .59f, 1.54f);
-                else if (name.Contains("背山阶"))
-                {
-                    if (c.x < -3.55f) Plant(new(-4.06f,3.14f,7.3f), 2.94f,.42f);
-                    else if (c.x < -.96f && c.z < 7.36f)
-                        Flight(j,new(-1.11f,4.39f,6.55f),Vector3.left,-.44f,5.14f,2.55f);
-                    else if (c.x < -.51f && c.z > 7.36f)
-                        Flight(j,new(-3.53f,3.32f,7.90f),Vector3.right,-.413f,5.72f,3.22f);
-                    else if (c.x < -.47f) Plant(new(-.63f,4.19f,6.42f),2.25f,.43f);
-                    else if (c.x < .48f) Plant(new(.04f,1.85f,7.5f),3.72f,.4f);
-                    else if (c.x < 2.57f)
-                        Flight(j,new(.48f,2.08f,7),Vector3.right,-.48f,4.82f,3.94f);
-                    else Plant(new(3.07f,.91f,6.23f),4.28f,.47f);
-                }
                 else if (name.Contains("瀑后小山洞") || name.Contains("洞底石徑"))
                     Plant(new(3.13f,1.06f,5.79f), 3.91f,.73f);
                 else Plant(new(c.x, b.min.y-.15f, c.z), 2.24f,.58f);
@@ -126,8 +120,6 @@ public sealed partial class GardenPuzzle
             pivot = new(1.94f,.21f,2.53f);
             Whole(.21f,.87f,1.77f,Bud.Shelf);
         }
-        else if (rear && name.Contains("石阶、转台"))
-            Whole(4.05f,2.08f,.58f,Bud.Shelf);
         else
         {
             // Hard-edge duplicates share the pivot of the connected part.

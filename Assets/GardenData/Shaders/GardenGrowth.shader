@@ -3,6 +3,7 @@ Shader "Hidden/Huishan/Island Growth"
     Properties
     {
         _GrowthTime ("Growth time in seconds", Float) = 0
+        _MatteStone ("Natural stone without emission", Float) = 0
         _Plant ("Plant family", Float) = 0
         _Relief ("Relief light", Range(0,1)) = .11
         _Crest ("Small cut-face glow", Range(0,1)) = 0
@@ -30,7 +31,8 @@ Shader "Hidden/Huishan/Island Growth"
         #pragma target 3.0
         #include "IslandSurface.cginc"
         float _GrowthTime;
-        // Bud in GardenPuzzle.WaterReveal.cs maps shelf, branch, stair and willow to 0..3.
+        half _MatteStone;
+        // Bud in GardenPuzzle.WaterReveal.cs maps shelf, branch, stair, willow and paving to 0..4.
         // Each part has one root and one clock. Before the clock starts
         // triangles have zero area, including in the shadow caster pass.
         void Grow(inout appdata_full v)
@@ -39,6 +41,17 @@ Shader "Hidden/Huishan/Island Growth"
             float4 motion = v.texcoord2;
             float age = _GrowthTime - root.w;
             if (age <= 0.0) { v.vertex.xyz = 0; return; }
+            if (motion.y == 4.0)
+            {
+                // Lower each part onto its bed without sweeping through it.
+                // Keep long sloping rails rigid, even across several treads.
+                if (age >= motion.x) return;
+                float t = saturate(age / motion.x);
+                if (motion.w < .5)
+                    v.vertex.y = lerp(root.y,v.vertex.y,smoothstep(0,.28,t));
+                v.vertex.y += motion.z * (1 - smoothstep(.05,.95,t));
+                return;
+            }
             if (motion.y == 3.0)
             {
                 // First stretch the trunk, then spread the crown and release the willow tips.
@@ -74,7 +87,15 @@ Shader "Hidden/Huishan/Island Growth"
             v.vertex.xyz = root.xyz + offset * scale;
             v.normal = normalize(v.normal / max(.01, scale));
         }
-        void surf(Input i, inout SurfaceOutput o) { IslandSurface(i,o); }
+        void surf(Input i, inout SurfaceOutput o)
+        {
+            IslandSurface(i,o);
+            if (_MatteStone > .5h)
+            {
+                o.Albedo = i.color.rgb * _Chroma.rgb;
+                o.Emission = 0;
+            }
+        }
         ENDCG
     }
     Fallback "Diffuse"

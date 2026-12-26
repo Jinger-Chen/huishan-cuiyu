@@ -475,6 +475,16 @@ public sealed partial class GardenPuzzle
         private readonly List<int> faces = new();
         internal int Count => faces.Count;
 
+        internal void Append(GapBuffer part)
+        {
+            int start = positions.Count;
+            positions.AddRange(part.positions);
+            normals.AddRange(part.normals);
+            colors.AddRange(part.colors);
+            uvs.AddRange(part.uvs);
+            foreach (int index in part.faces) faces.Add(start + index);
+        }
+
         internal void Polygon(List<GapVertex> polygon)
         {
             for (int i = 1; i < polygon.Count - 1; i++) Face(polygon[0], polygon[i], polygon[i+1]);

@@ -50,12 +50,13 @@ public sealed partial class GardenPuzzle
         return wake;
     }
 
-    // Follow the actual switchbacks. Each flight, its rail and supporting rock
-    // share a transform. Only the first flight rests on the already raised bank.
+    // The rock beds meet first. The shader seats the separate stone treads
+    // only once their respective bed has reached its final position.
     private sealed class BridgeTerraces
     {
         private const int East = 10, North = 11, West = 12, High = 13;
         public const float SillTime = 1.08f, JoinTime = 2.04f, SummitTime = 2.78f;
+        public const float NorthBed = 1.09f, WestBed = 1.18f, UpperBed = 1.90f;
         private readonly IslandRise rise;
         private readonly LightCue wake;
         public readonly Transform walk, west, summit;
@@ -106,8 +107,8 @@ public sealed partial class GardenPuzzle
             static bool Correct(Transform part, float time, float start, float end) =>
                 part.childCount > 0 && part.gameObject.activeInHierarchy == (time > start) &&
                 (time < end || part.localScale == Vector3.one && part.localPosition == Vector3.zero);
-            return Correct(rise.path,t,.10f,SillTime) && Correct(walk,t,.86f,JoinTime) &&
-                Correct(west,t,1.12f,JoinTime) && Correct(summit,t,1.87f,SummitTime);
+            return Correct(rise.path,t,0,0) && Correct(walk,t,.26f,NorthBed) &&
+                Correct(west,t,.38f,WestBed) && Correct(summit,t,1.02f,UpperBed);
         }
 
         public void Grow(float t)
@@ -129,25 +130,22 @@ public sealed partial class GardenPuzzle
                 if (wave >= 1) wake.Visible(false);
             }
 
-            // Extend from the fixed east sill. Lead slightly in height to clear
-            // the convex turf on the way to the landing, then seat the tread.
-            float run = Ease(.10f,SillTime);
-            float lift = Ease(.10f,.88f);
-            IslandRise.ScaleAround(rise.path,new Vector3(5.57f,.79f,1.01f),
-                new Vector3(Ease(.10f,.53f),lift,run));
+            // The east bank is already in place. Never slide these stairs
+            // through that fixed slope, even in the first frame of the reveal.
+            if (t > 0 && !rise.path.gameObject.activeSelf) rise.path.gameObject.SetActive(true);
 
             // Meet from both banks so the west flight never sweeps through
             // the mature willow or the fixed parapet beside the gateway.
-            float across = Ease(.86f,JoinTime);
-            float depth = Ease(.86f,1.65f);
+            float across = Ease(.26f,NorthBed);
+            float depth = Ease(.26f,.94f);
             IslandRise.ScaleAround(walk,new Vector3(4.60f,1.52f,3.29f),
                 new Vector3(across,depth,depth));
-            float westRun = Ease(1.12f,1.82f);
+            float westRun = Ease(.38f,1.01f);
             IslandRise.ScaleAround(west,new Vector3(-5.04f,.79f,1.14f),
-                new Vector3(Ease(1.12f,JoinTime),westRun,westRun));
-            float back = Ease(1.87f,SummitTime);
+                new Vector3(Ease(.38f,WestBed),westRun,westRun));
+            float back = Ease(1.02f,UpperBed);
             IslandRise.ScaleAround(summit,new Vector3(2.21f,2.22f,3.69f),
-                new Vector3(Ease(1.87f,2.63f),back,back));
+                new Vector3(Ease(1.02f,1.81f),back,back));
             rise.GrowTrees(t,SummitTime,3.14f,.25f);
         }
     }
