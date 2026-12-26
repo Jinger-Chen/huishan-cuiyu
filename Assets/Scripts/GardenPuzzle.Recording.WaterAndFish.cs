@@ -7,7 +7,7 @@ public sealed partial class GardenPuzzle
     {
         filmCaption = $"{BookChapters[0]} · 沿池邊尋泉";
         yield return FilmWait(2.3f);
-        yield return FilmWalk(station, "點池邊白點，走近流水", () => AuditRouteDot(station, waterNearStep));
+        yield return FilmWalk(station, "沿池岸拾取米粒（1/3），走近流水", () => AuditRouteDot(station, waterNearStep));
         yield return FilmWait(.9f);
         yield return FilmClick(() => springFish.Target, "點發光小魚，柳徑與亭子一同升起", () => waterFishDiving || waterFishTriggered);
         yield return FilmWait(() => waterFrontGap.Ready && waterFishStar && waterFishStar.CanCollect,"Waiting for the star above the shore");
@@ -42,7 +42,7 @@ public sealed partial class GardenPuzzle
         yield return FilmWait(1.85f);
         CloseWaterCouplet();
         yield return FilmWait(.7f);
-        yield return FilmWalk(waterBack, "循白點去背坡，聽岩縫裡的水聲", () => AuditRouteDot(waterBack, waterReflection));
+        yield return FilmWalk(waterBack, "繞西坡拾取米粒（2/3），聽岩縫裡的水聲", () => AuditRouteDot(waterBack, waterReflection));
         filmCaption = "看見泉水從岩縫間流出";
         yield return FilmWait(2.3f);
         yield return FilmWalk(stamp, "帶著泉水的線索回到亭邊", () => AuditRouteDot(stamp, keeperLight));
@@ -90,10 +90,7 @@ public sealed partial class GardenPuzzle
     {
         filmCaption = $"{BookChapters[1]} · 主橋有一節沉入水中";
         yield return FilmWait(1.4f);
-        yield return FilmClick(() => chapterRiceGrains[0].Position, "拾取橋頭的發光米粒（1/3）",
-            () => (collectedRiceGrains & ChapterGrainBit(0)) != 0);
-        yield return FilmWait(.6f);
-        yield return FilmWalk(observation, "在橋心見守境人", () => AuditRouteDot(observation, keeperLight));
+        yield return FilmWalk(observation, "沿主橋拾取米粒（1/3），在橋心見守境人", () => AuditRouteDot(observation, keeperLight));
         if (!BeginKeeperDialogue())
         {
             Fail("The filmed conversation with the bridge keeper did not open");
@@ -128,9 +125,6 @@ public sealed partial class GardenPuzzle
         yield return FilmWalk(WestWater, "走下西岸石階拾取米粒（2/3）並隨魚游", () => AuditRouteDot(WestWater, westWaterDot));
         filmCaption = null;
         yield return FilmWait(() => !viewRig.FishEyeActive, "Waiting for the western swimmer");
-        if ((collectedRiceGrains & ChapterGrainBit(1)) == 0 && chapterRiceGrains[1])
-            yield return FilmClick(() => chapterRiceGrains[1].Position, "拾取西岸的發光米粒（2/3）",
-                () => (collectedRiceGrains & ChapterGrainBit(1)) != 0);
         yield return FilmWalk(station, "走到主橋斷口，化作小魚觀察橋底", () => AuditRouteDot(station, fishStationLight));
         filmCaption = null;
         yield return FilmWait(() => !viewRig.FishEyeActive && bridgeDiveThisVisit, "Waiting for the fish to return");

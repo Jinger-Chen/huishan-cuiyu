@@ -207,8 +207,8 @@ public sealed partial class GardenPuzzle : MonoBehaviour
             UpdateWaterRoutes();
         }
         else BuildIslandStages();
-        BuildChapterRiceGrains();
         ResetWalk();
+        BuildChapterRiceGrains();
         chicken.PlaceOnRoute(stops[0].position, Vector3.zero, 1);
         if (Chapter == 0 && !solved) StartCoroutine(FirstSpringSound());
         string[] args = Environment.GetCommandLineArgs();

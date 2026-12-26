@@ -54,54 +54,54 @@ public sealed partial class GardenPuzzle
             chapterRiceGrains[i] = null;
         }
 
-        (Vector3 position, Func<bool> visibleRule)[] specs = Chapter switch
+        // Each saved slot belongs to a different stretch of the walk. Distances
+        // follow the tread centres, including all bends, rather than a straight chord.
+        switch (Chapter)
         {
-            0 => new (Vector3, Func<bool>)[]
-            {
-                (new Vector3(-3.20f, 2.53f + .64f, -.88f),
-                    () => !GardenUiOpen),
-                (stops[waterBack].position + new Vector3(.14f, .64f, .10f),
-                    () => !GardenUiOpen && PavilionReady && !unveilingWater),
-                (new Vector3(.10f, 2.14f + .64f, 7.45f),
-                    () => !GardenUiOpen && visibleWater == WaterLayer.Falls && !unveilingWater)
-            },
-            1 => new (Vector3, Func<bool>)[]
-            {
-                (stops[0].position + new Vector3(.38f, .62f, -.36f),
-                    () => !GardenUiOpen && !viewRig.FishEyeActive),
-                (stops[WestWater].position + new Vector3(.22f, .64f, .18f),
-                    () => !GardenUiOpen && !viewRig.FishEyeActive),
-                (new Vector3(5.14f, .79f + .64f, .45f),
-                    () => !GardenUiOpen && !viewRig.FishEyeActive && islandStage >= 2 && !growingIsland)
-            },
-            2 => new (Vector3, Func<bool>)[]
-            {
-                (stops[5].position + new Vector3(0f, .62f, .14f),
-                    () => !GardenUiOpen && !ridingCloud && !crossingPool),
-                (stops[PoetryEastTerrace].position + new Vector3(-.18f, .64f, .12f),
-                    () => !GardenUiOpen && !ridingCloud && !crossingPool),
-                (stops[7].position + new Vector3(-.16f, .64f, -.14f),
-                    () => !GardenUiOpen && !ridingCloud && !crossingPool && islandStage >= 3 && !growingIsland)
-            },
-            _ => new (Vector3, Func<bool>)[]
-            {
-                (stops[5].position + new Vector3(0f, .62f, .12f),
-                    () => !GardenUiOpen),
-                (stops[LowerEave].position + new Vector3(-.16f, .64f, -.14f),
-                    () => !GardenUiOpen && islandStage >= 2 && !growingIsland),
-                (stops[CaveBend].position + new Vector3(.26f, .62f, -.18f),
-                    () => !GardenUiOpen && islandStage >= 3 && !growingIsland && CaveStairsReady)
-            }
-        };
-
-        for (int i = 0; i < GrainsPerChapter; i++)
-        {
-            if ((collectedRiceGrains & ChapterGrainBit(i)) != 0) continue;
-            string label = $"{BookChapters[Chapter]} · 懸浮發光米粒 {i + 1}";
-            int grainIndex = Chapter * GrainsPerChapter + i;
-            Func<bool> rule = specs[i].visibleRule;
-            chapterRiceGrains[i] = GardenRiceGrain.Spawn(transform, View, grainIndex, label, specs[i].position, rule);
+            case 0:
+                PlaceGrain(0, 0, station, .57f);                       // 池岸上行
+                PlaceGrain(1, waterBack, 2, .30f);                    // 西坡回折
+                PlaceGrain(2, waterRearCrossing, waterCaveMouth, .56f); // 瀑后长阶
+                break;
+            case 1:
+                PlaceGrain(0, 0, observation, .54f);                   // 主桥西段
+                PlaceGrain(1, 0, WestWater, .76f);                     // 西岸临水阶
+                PlaceGrain(2, 4, exit, .48f);                         // 东岸上山
+                break;
+            case 2:
+                PlaceGrain(0, PoetryEntranceLook, PoetryFork, .58f);   // 透景石上方
+                PlaceGrain(1, PoetryLowTurn, PoetryEastTerrace, .81f); // 东崖岩廊
+                PlaceGrain(2, CaveRearTurn, 7, .40f);                 // 背岚折阶
+                break;
+            case 3:
+                PlaceGrain(0, 0, 1, .45f);                            // 云岸石阶
+                PlaceGrain(1, LowerEave, UpperEave, .47f);             // 瞩新楼廊阶
+                PlaceGrain(2, station, CaveBend, .94f);                // 天光照亮的洞阶
+                break;
         }
+    }
+
+    private void PlaceGrain(int index, int from, int to, float fraction)
+    {
+        if ((collectedRiceGrains & ChapterGrainBit(index)) != 0) return;
+        WalkRail rail = Array.Find(walkRails, r => OtherEnd(r.path, from) == to);
+        if (rail == null)
+        {
+            Debug.LogError($"Missing rice route in scene {Chapter + 5}: {from} → {to}");
+            return;
+        }
+
+        float along = rail.path.from == from ? fraction : 1f - fraction;
+        Vector3 position = rail.Sample(rail.Length * along) + Vector3.up * .64f;
+        // Use the same gates as the walker, including the bridge, rising
+        // terrain and skylight. A closed path cannot offer a remote pickup.
+        bool Visible() => !GardenUiOpen && !unveilingWater && !growingIsland &&
+            !viewRig.FishEyeActive && !ridingCloud && !crossingPool && Passable(rail.path);
+
+        string label = $"{BookChapters[Chapter]} · 懸浮發光米粒 {index + 1}";
+        int slot = Chapter * GrainsPerChapter + index;
+        chapterRiceGrains[index] = GardenRiceGrain.Spawn(transform, View, slot, label, position, Visible);
+        if (verify) Debug.Log($"RICE ROUTE {Chapter + 5}/{index + 1}: {from}->{to}, {fraction:P0}, {position:F3}");
     }
 
     private void TickRiceGrains()
@@ -154,6 +154,7 @@ public sealed partial class GardenPuzzle
         GardenRiceGrain grain = chapterRiceGrains[index];
         if (!grain || grain.Collected) return;
         collectedRiceGrains |= ChapterGrainBit(index);
+        if (verify) Debug.Log($"RICE PICKUP {Chapter + 5}/{index + 1}: feet={chicken.transform.position:F3}, grain={grain.Position:F3}");
         grain.Gather(chicken ? chicken.transform : transform);
         SaveRiceGrains();
         PlayChime(2);
