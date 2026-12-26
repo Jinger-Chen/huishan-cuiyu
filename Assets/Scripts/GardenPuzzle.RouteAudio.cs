@@ -14,6 +14,82 @@ public sealed partial class GardenPuzzle
     private int guideStage = -1, routePlayback, springSample, backSpringSample;
     private bool routeAudioProof, testSoundPlaying, springOutputChanged, auditPondOutput;
 
+    // These are short interaction cues. Keep the music loop, the stone impacts
+    // and the harp on separate voices so they cannot interrupt one another.
+    private AudioSource harpSource;
+    private AudioClip harpRise, harpFlourish;
+    private bool auditionFlourish, caveHarpPlayed;
+
+    private void PrepareHarp()
+    {
+        harpRise = Resources.Load<AudioClip>("HuishanAudio/HarpGlissando");
+        harpFlourish = Resources.Load<AudioClip>("HuishanAudio/HarpFlourish");
+        if (!harpRise || !harpFlourish)
+        {
+            Debug.LogError("Missing stair harp effects");
+            return;
+        }
+        harpSource = NewRouteAudioSource();
+        harpSource.loop = false;
+    }
+
+    private void PlayHarp(AudioClip clip, float gain, string cue)
+    {
+        if (!harpSource || !clip) return;
+        harpSource.Stop();
+        harpSource.clip = clip;
+        harpSource.volume = gain;
+        harpSource.Play();
+        nextGuideAt = Mathf.Max(nextGuideAt, Time.unscaledTime + clip.length + .15f);
+        if (verify && !filming) StartCoroutine(AuditHarp(clip, cue));
+    }
+
+    private void AuditionHarp()
+    {
+        if (!harpSource) { TestRouteSound(); return; }
+        if (growingIsland || unveilingWater || moving ||
+            Chapter == 3 && caveStepState.Lit && !CaveStairsReady) return;
+        PlayHarp(auditionFlourish ? harpFlourish : harpRise, .38f, "preview");
+        ShowRouteFeedback(auditionFlourish ? "夢幻短奏" : "上行滑奏", 2.4f);
+        auditionFlourish = !auditionFlourish;
+    }
+
+    private void TickCaveHarp(float dt)
+    {
+        if (!harpSource || caveRoadKept) return;
+        // Ignore a quick sweep across the sensor. Re-arm only after the whole
+        // flight has withdrawn, not on every small correction to the beam.
+        if (caveStepState.Lit && caveStepState.Weight >= .10f && !caveHarpPlayed)
+        {
+            caveHarpPlayed = true;
+            PlayHarp(harpFlourish, .31f, "skylight");
+        }
+        else if (!caveStepState.Lit && caveHarpPlayed)
+        {
+            harpSource.volume = Mathf.MoveTowards(harpSource.volume, 0, dt * 2.4f);
+            if (harpSource.volume == 0) harpSource.Stop();
+            if (caveStepState.Weight == 0 && harpSource.volume == 0) caveHarpPlayed = false;
+        }
+    }
+
+    private IEnumerator AuditHarp(AudioClip clip, string cue)
+    {
+        var samples = new float[1024];
+        harpSource.GetOutputData(samples, 0);
+        float peak = 0;
+        int first = harpSource.timeSamples;
+        for (int w = 0; w < 5; w++)
+        {
+            yield return new WaitForSecondsRealtime(.07f);
+            if (harpSource.clip != clip || !harpSource.isPlaying) break;
+            harpSource.GetOutputData(samples, 0);
+            foreach (float sample in samples) peak = Mathf.Max(peak, Mathf.Abs(sample));
+        }
+        if (clip.loadState != AudioDataLoadState.Loaded || harpSource.timeSamples <= first || peak < .0001f)
+            Fail($"Silent harp: {cue} {clip.name}, peak {peak:F4}");
+        else Debug.Log($"HARP {Chapter + 5} {cue}: {clip.name}, length={clip.length:F2} peak={peak:F4}");
+    }
+
     private IEnumerator FirstSpringSound()
     {
         if (verify || System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-garden-audio-proof") < 0)
@@ -258,7 +334,7 @@ public sealed partial class GardenPuzzle
         }
 
         // Read the player mix with other voices muted so music or step cues cannot mask a missing loop.
-        AudioSource[] otherVoices = { GardenMusic.Playback, backSpringAudio, routeAudio, audioSource };
+        AudioSource[] otherVoices = { GardenMusic.Playback, backSpringAudio, routeAudio, audioSource, harpSource };
         var previouslyMuted = new bool[otherVoices.Length];
         for (int i = 0; i < otherVoices.Length; i++)
         {

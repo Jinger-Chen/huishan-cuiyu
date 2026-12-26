@@ -353,12 +353,13 @@ public sealed partial class GardenPuzzle
         bool atInner = at == CaveBend || at == exit || caveRoadKept;
         bool wasReady = CaveStairsReady;
         caveStepState.Update(CaveSunReaches(CaveStepProbe) || onStairs || atInner, dt);
+        TickCaveHarp(dt);
         if (caveStepState.Lit != caveStairsWereLit)
             caveStairsWereLit = caveStepState.Lit;
         if (!wasReady && CaveStairsReady)
         {
             if (caveBendLanding != null) caveBendLanding.Pulse();
-            if (!verify) PlayChime(1);
+            if (!verify) audioSource.PlayOneShot(chimes[1], harpSource ? .12f : .24f);
         }
         if (caveStairContact) caveStairContact.enabled = CaveStairsReady;
         if (caveStairs)

@@ -144,7 +144,7 @@ public sealed partial class GardenPuzzle
             string musicLabel = GardenMusic.IsEnabled ? "音樂 開  M" : "音樂 關  M";
             if (inputAllowed)
             {
-                if (TextControl(soundTest, "試聽", right: true)) TestRouteSound();
+                if (TextControl(soundTest, "試聽", right: true)) AuditionHarp();
                 if (TextControl(music, musicLabel, right: true)) GardenMusic.Toggle();
             }
             else

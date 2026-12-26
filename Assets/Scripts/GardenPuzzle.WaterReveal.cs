@@ -252,6 +252,8 @@ public sealed partial class GardenPuzzle
         }
 
         float duration = rear ? RearTrailDuration : WaterTrailDuration;
+        // First tread toward the pavilion, then the first turn behind the falls.
+        float harpAt = rear ? 2.72f : 1.02f;
         Debug.Log($"WATER GROWTH: {next} ({pieces.Count} opaque surfaces, {streams.Count} springs)");
         ridge.gameObject.SetActive(true);
         for (float elapsed = 0; ; elapsed += Time.deltaTime)
@@ -269,6 +271,11 @@ public sealed partial class GardenPuzzle
                 }
             }
             float trailTime = t * TrailRevealSpeed;
+            if (trailTime >= harpAt)
+            {
+                PlayHarp(rear ? harpFlourish : harpRise, rear ? .37f : .39f, rear ? "falls" : "pavilion");
+                harpAt = float.PositiveInfinity;
+            }
             foreach (var piece in pieces)
                 piece.growing.SetFloat(GrowthTime,piece.trail ? trailTime : t);
             foreach (var stream in streams) stream.enabled = t >= (rear ? 3.1f : 2.15f);

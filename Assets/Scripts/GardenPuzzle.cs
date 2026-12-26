@@ -190,6 +190,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
 
         audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
+        PrepareHarp();
         chimes = new[] { Chime(392), Chime(523.25f), Chime(659.25f) };
         viewRig = View.GetComponent<GardenOrbit>();
         if (viewRig) viewRig.ShowDistantIslands(Chapter);

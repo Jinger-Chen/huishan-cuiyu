@@ -323,12 +323,23 @@ public sealed partial class GardenPuzzle
             PlayRouteSound(RouteSound.Stone,rise.anchor);
 
         bool auditRise = verify && !filming;
+        // Follow the same local clock as the advancing treads. The bridge
+        // deck and the cave scenery stay quiet until actual stairs appear.
+        float harpAt = raisingBridgeSteps ? BridgeTerraces.JoinTime :
+            Chapter == 2 ? (target == 2 ? ApproachBed + .05f : PoemBed + .06f) : float.PositiveInfinity;
         bool mid = false, low = false, firstSteps = false;
         string tag = $"0{Chapter+5}-rise-{target}";
         Debug.Log($"ISLAND GROW {tag} stop={at} trail={TrailRevealSpeed:P0} duration={IslandRevealDuration:F3}s");
         for (float t=0; ; t+=Time.deltaTime)
         {
             float trailTime = t * TrailRevealSpeed;
+            if (trailTime >= harpAt)
+            {
+                if (raisingBridgeSteps) PlayHarp(harpRise, .43f, "summit");
+                else if (target == 2) PlayHarp(harpRise, .34f, "pond");
+                else PlayHarp(harpFlourish, .36f, "poem");
+                harpAt = float.PositiveInfinity;
+            }
             PlayPaving(target,trailTime);
             if (raisingBridgeSteps) bridgeTerraces.Grow(t);
             else rise.Grow(t,Chapter);
