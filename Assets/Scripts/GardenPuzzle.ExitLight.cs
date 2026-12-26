@@ -33,7 +33,7 @@ public sealed partial class GardenPuzzle
         // Local +Z points into the passage. The origin sits on the sill, which
         // can be well in front of the route's final (hidden) stop.
         Transform Sill(string label, Vector3 foot, Vector3 inward, float radius,
-            float height, float approachSlope, LightCue dot, bool openAir = false)
+            float height, float approachSlope, bool openAir = false)
         {
             // The reflected water camera has no depth texture and excludes layer 28.
             var volume = new GameObject("出口光 · " + label) { layer = 28 };
@@ -51,26 +51,24 @@ public sealed partial class GardenPuzzle
             properties.SetFloat("_Slope", approachSlope / height);
             properties.SetFloat("_OpenAir", openAir ? 1f : 0f);
             draw.SetPropertyBlock(properties);
-            dot.Outline();
             return t;
         }
 
         switch (Chapter)
         {
             case 0:
-                exitThreshold = Sill("瀑後", new(3.03f,1.59f,5.00f), Vector3.back, .48f,1.22f,-.50f,waterExitStep);
-                waterCaveMouthDot.Outline();
+                exitThreshold = Sill("瀑後", new(3.03f,1.59f,5.00f), Vector3.back, .48f,1.22f,-.50f);
                 break;
             case 1:
-                exitThreshold = Sill("東峰", stops[exit].position, new(.89f,0,-.46f), .49f,1.10f,.55f,fishTrailDots[exit]);
+                exitThreshold = Sill("東峰", stops[exit].position, new(.89f,0,-.46f), .49f,1.10f,.55f);
                 break;
             case 2:
-                exitThreshold = Sill("亭側", new(-1.06f,4.23f,2.78f), Vector3.right, .46f,1.57f,0,poetryExitCue,true);
+                exitThreshold = Sill("亭側", new(-1.06f,4.23f,2.78f), Vector3.right, .46f,1.57f,0,openAir: true);
                 secondThreshold = Sill("背嵐", stops[RearMouth].position + Vector3.forward * .15f,
-                    Vector3.back,.50f,1.34f,-.48f,rearDoor);
+                    Vector3.back,.50f,1.34f,-.48f);
                 break;
             case 3:
-                exitThreshold = Sill("涵光", stops[exit].position, new(-.54f,0,.84f), .60f,1.32f,-.43f,caveFinalLanding);
+                exitThreshold = Sill("涵光", stops[exit].position, new(-.54f,0,.84f), .60f,1.32f,-.43f);
                 break;
         }
     }

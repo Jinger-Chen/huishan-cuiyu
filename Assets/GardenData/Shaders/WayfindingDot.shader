@@ -3,7 +3,6 @@ Shader "Huishan/Wayfinding Dot"
     Properties
     {
         _Tint("Halo tint", Color) = (0.72, 0.94, 1.0, 1.0)
-        _InkEdge ("Contrast on pale stone", Range(0,1)) = 0
         _Base("Idle intensity", Float) = 0.4
         _Pulse("Pulse intensity", Float) = 0
     }
@@ -22,7 +21,7 @@ Shader "Huishan/Wayfinding Dot"
             #include "UnityCG.cginc"
 
             float4 _Tint;
-            float _Base, _Pulse, _InkEdge;
+            float _Base, _Pulse;
 
             struct Vertex
             {
@@ -46,13 +45,6 @@ Shader "Huishan/Wayfinding Dot"
                 float light = sqrt(saturate(_Base + _Pulse * 0.90));
                 float3 color = lerp(_Tint.rgb, float3(1.0, 1.0, 1.0), body);
                 float opacity = saturate((body + halo * 0.72) * light);
-                if (_InkEdge > 0.5)
-                {
-                    // Keep a thin ink rim even against the bright stone and roof.
-                    float edge = smoothstep(0.49, 0.64, radius);
-                    color = lerp(float3(1.0,1.0,1.0), float3(0.018,0.095,0.092),edge);
-                    opacity = (1.0-smoothstep(.70,.88,radius)) * (1.0-.10*edge) * light;
-                }
                 return fixed4(color, opacity);
             }
             ENDCG
