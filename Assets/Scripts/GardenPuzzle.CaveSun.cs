@@ -37,6 +37,7 @@ public sealed partial class GardenPuzzle
 
     // Debounce sight changes independently. The original walker uses a second, visual
     // fade interlock before making a newly-lit crossing available to click.
+    private const float CaveReadyWeight = .86f;
     private const float CaveStairRevealDuration = 1.45f / TrailRevealSpeed;
 
     private sealed class CaveLightState
@@ -356,11 +357,7 @@ public sealed partial class GardenPuzzle
         TickCaveHarp(dt);
         if (caveStepState.Lit != caveStairsWereLit)
             caveStairsWereLit = caveStepState.Lit;
-        if (!wasReady && CaveStairsReady)
-        {
-            if (caveBendLanding != null) caveBendLanding.Pulse();
-            if (!verify) audioSource.PlayOneShot(chimes[1], harpSource ? .12f : .24f);
-        }
+        if (!wasReady && CaveStairsReady && caveBendLanding != null) caveBendLanding.Pulse();
         if (caveStairContact) caveStairContact.enabled = CaveStairsReady;
         if (caveStairs)
         {
@@ -393,7 +390,7 @@ public sealed partial class GardenPuzzle
         UpdateCaveLightMarks();
     }
 
-    private bool CaveStairsReady => caveStairContact && caveStepState.Lit && caveStepState.Weight >= .86f;
+    private bool CaveStairsReady => caveStairContact && caveStepState.Lit && caveStepState.Weight >= CaveReadyWeight;
 
     private void CaveShadeSurface(Renderer surface, Color tint, float alpha, float shimmer)
     {

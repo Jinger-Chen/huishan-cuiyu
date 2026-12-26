@@ -181,7 +181,6 @@ public sealed partial class GardenPuzzle
         viewRig.ClearStationView();
         viewRig.ResetView();
         ShowRouteFeedback("柳徑漸長，亭子隨山勢升起。", WaterTrailDuration);
-        PlayRouteSound(RouteSound.Stone, waterFrontGap.Center);
         yield return RevealWaterLayer(WaterLayer.Pavilion);
         if (!waterFishStarCollected)
         {
@@ -204,7 +203,6 @@ public sealed partial class GardenPuzzle
         yield return new WaitForSeconds(.28f);
         viewRig.ResetView();
         viewRig.SetStationView(new Vector3(.69f, 3.1f, 2.40f), -38, 6.44f, 5);
-        PlayRouteSound(RouteSound.Stone, stops[waterRearCrossing].position);
         yield return RevealWaterLayer(WaterLayer.Falls);
         yield return new WaitForSeconds(.88f);
         if (at == waterRearCrossing && !moving && !GardenUiOpen)
@@ -442,7 +440,6 @@ public sealed partial class GardenPuzzle
             Progress |= 2;
             SaveBook();
             UpdateZhiyuCrossing();
-            PlayRouteSound(RouteSound.Stone, zhiyuCrossing.Center);
             RiseTo(2);
             UpdateFishRoutes();
             ShowRouteFeedback(FishHint(), 3.2f);

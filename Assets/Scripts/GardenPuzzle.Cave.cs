@@ -319,7 +319,7 @@ public sealed partial class GardenPuzzle
             HandleGardenPointer(glow, 0) && caveWalkTarget == exit && HandleGardenPointer(glow, 2) && moving;
         if (!exited) { Fail("Cannot leave the cave"); yield break; }
         yield return new WaitWhile(() => moving);
-        if (at != exit || !CanLeave || springAudio || backSpringAudio || routeAudio && routeAudio.isPlaying)
+        if (at != exit || !CanLeave || springAudio || backSpringAudio || harpSource && harpSource.isPlaying)
         { Fail("The final stop must allow the ending without seals or automatic water-like sound effects."); yield break; }
         Debug.Log($"CAVE RICE PASSED: {ChapterGrainCount(3)}/3 late={late} direct={direct} exit={at}");
         Debug.Log("CAVE SPOTLIGHT PASSED: drag, narrow activation, full concealment, no barrier, quiet route and ending");

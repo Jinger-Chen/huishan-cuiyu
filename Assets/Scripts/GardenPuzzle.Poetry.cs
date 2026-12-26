@@ -226,7 +226,6 @@ public sealed partial class GardenPuzzle
             if (half == 1) break;
             // The body, its shadow and all animated parts have reached zero opacity.
             // Relocate only now, between two fully occluded frames.
-            PlayChime(1);
             arrival.Pulse();
             yield return new WaitForSecondsRealtime(.19f);
             distance = towardPond ? b : a;
@@ -327,7 +326,6 @@ public sealed partial class GardenPuzzle
         }
         yield return StepAcross(stops[source].position, board, true);
         cloudDock = 1 - cloudDock;
-        PlayChime(rising ? 0 : 1);
         const float settle = .32f, flight = 2.28f;
         Quaternion heading = chicken.transform.rotation;
         Vector3 stepOff = stops[target].position - CloudPosition(cloudDock);
@@ -352,7 +350,6 @@ public sealed partial class GardenPuzzle
         }
         cloudHeight = cloudDock;
         SetCloudPose(CloudPosition(cloudHeight));
-        PlayChime(rising ? 1 : 0);
         yield return StepAcross(cloudAssembly.position, stops[target].position, false);
         ridingCloud = false;
         // Bring one image to the desk per ascent. The pond path and direct

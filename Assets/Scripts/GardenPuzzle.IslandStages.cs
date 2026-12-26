@@ -317,15 +317,10 @@ public sealed partial class GardenPuzzle
             viewRig.SetStationView(new Vector3(.15f,.46f,.05f),0,5.86f,7);
         viewRig.EaseIntoView(Chapter == 2 && target == 2 ? 1.40f : 1.02f);
         bool raisingBridgeSteps = target == 3 && bridgeTerraces != null;
-        if (raisingBridgeSteps)
-            PlayRouteSound(RouteSound.Terraces,stops[stamp].position);
-        else if (Chapter != 3 && (Chapter != 1 || target != 2))
-            PlayRouteSound(RouteSound.Stone,rise.anchor);
-
         bool auditRise = verify && !filming;
         // Follow the same local clock as the advancing treads. The bridge
         // deck and the cave scenery stay quiet until actual stairs appear.
-        float harpAt = raisingBridgeSteps ? BridgeTerraces.JoinTime :
+        float harpAt = raisingBridgeSteps ? BridgeTerraces.SummitTime - GlissandoPeak * TrailRevealSpeed :
             Chapter == 2 ? (target == 2 ? ApproachBed + .05f : PoemBed + .06f) : float.PositiveInfinity;
         bool mid = false, low = false, firstSteps = false;
         string tag = $"0{Chapter+5}-rise-{target}";

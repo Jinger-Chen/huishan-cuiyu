@@ -82,7 +82,7 @@ public sealed partial class GardenPuzzle
         yield return FilmWalk(CaveBend, "點白色落點，拾階進洞並拾取第三枚米粒（3/3）。", () => CaveClickLanding(CaveBend));
         yield return FilmWalk(exit, "循著白點走向止步臺。", () => CaveClickLanding(exit));
         filmCaption = null;
-        if (!GardenMusic.IsEnabled || !GardenMusic.Playback.isPlaying || springAudio || backSpringAudio || routeAudio && routeAudio.isPlaying)
+        if (!GardenMusic.IsEnabled || !GardenMusic.Playback.isPlaying || springAudio || backSpringAudio || harpSource && harpSource.isPlaying)
             Fail("The cave recording should contain music without automatic route or spring effects");
     }
 }

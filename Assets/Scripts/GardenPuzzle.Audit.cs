@@ -19,6 +19,21 @@ public sealed partial class GardenPuzzle
         return false;
     }
 
+    // Also check persistent sources after a chapter switch, and again after
+    // interactions. Only music, harp and short UI/collection cues may remain.
+    private bool CheckQuietScene()
+    {
+        if (Chapter == 0) return true;
+        foreach (var source in FindObjectsByType<AudioSource>(FindObjectsInactive.Include))
+        {
+            if (source == GardenMusic.Playback || source == audioSource || source == harpSource) continue;
+            Fail($"Unexpected audio source in {Chapter + 5}: {source.name} / {source.clip}");
+            return false;
+        }
+        Debug.Log($"QUIET SCENE {Chapter + 5}: no spring or route noise source");
+        return true;
+    }
+
     private IEnumerator CheckGame(string directory)
     {
         if (!interfaceFont || !interfaceFont.HasCharacter('遊') || !interfaceFont.HasCharacter('冊') ||
@@ -31,7 +46,7 @@ public sealed partial class GardenPuzzle
         Debug.Log($"GARDEN FONT {Chapter + 5}: {interfaceFont.name} ({string.Join(", ", interfaceFont.fontNames)})");
         Directory.CreateDirectory(directory);
         yield return new WaitForSecondsRealtime(1);
-        if (!CheckExitLight(false)) yield break;
+        if (!CheckExitLight(false) || !CheckQuietScene()) yield break;
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-garden-poetry-route") >= 0)
         {
             if (Chapter == 3)
@@ -106,7 +121,7 @@ public sealed partial class GardenPuzzle
         if (Chapter == 0 && System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-garden-pond-quick") >= 0)
             yield break;
         if (Chapter > 0 && islandStage != 3) { Fail("The final rise was missed."); yield break; }
-        if (!CheckExitLight(true)) yield break;
+        if (!CheckExitLight(true) || !CheckQuietScene()) yield break;
         if (!CanLeave) { Fail("Cannot leave after completing the route"); yield break; }
         if (!GardenMusic.DebugMuted || music.isPlaying || !AuditBuildingSurfaces())
         { Fail("The completed scene has an unexpected finish or debug music"); yield break; }
@@ -1094,7 +1109,7 @@ public sealed partial class GardenPuzzle
         if (!bridgeDiveThisVisit || !bridgeFishMemory || stamped)
         { Fail("Returning from the bridge swim must add only the second collection point"); yield break; }
         Debug.Log("GARDEN ZHIYU GATES PASSED: dialogue unlocks both swims; only bridge swim records point two");
-        yield return AuditPondPlayback();
+        if (!CheckQuietScene()) yield break;
         if (FishBridgeStone.shader.name != ArchitectureLook.ShaderName ||
             fishCatch.GetComponent<MeshRenderer>().sharedMaterial != stonePuzzleMaterial ||
             fishCatchBase.GetComponent<MeshRenderer>().sharedMaterial != stonePuzzleMaterial || !fishCatchGlow.Showing)
