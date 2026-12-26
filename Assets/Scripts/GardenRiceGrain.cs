@@ -4,22 +4,18 @@ using UnityEngine.Rendering;
 
 public sealed class GardenRiceGrain : MonoBehaviour
 {
-    private const float GatherSeconds = .34f;
     private static Mesh grainMesh;
     private static Mesh haloMesh;
     private Camera view;
     private Material goldMaterial, haloMaterial;
     private Transform body, halo;
-    private Vector3 restPosition, gatherStart;
-    private Transform gatherTarget;
+    private Vector3 restPosition;
     private float phase;
-    private float gatheredAt = float.PositiveInfinity;
     private Func<bool> visibleRule;
 
     internal int Index { get; private set; }
     internal Vector3 Position => body ? body.position : transform.position;
-    internal bool Collected => !float.IsPositiveInfinity(gatheredAt);
-    internal bool CanCollect => !Collected && body && body.gameObject.activeInHierarchy && (visibleRule == null || visibleRule());
+    internal bool CanCollect => body && body.gameObject.activeInHierarchy && (visibleRule == null || visibleRule());
 
     internal static GardenRiceGrain Spawn(Transform parent, Camera camera, int index, string label,
         Vector3 worldPosition, Func<bool> visibleRule)
@@ -105,12 +101,11 @@ public sealed class GardenRiceGrain : MonoBehaviour
         return !Physics.Raycast(ray, Mathf.Max(0f, depth - .14f), 1, QueryTriggerInteraction.Ignore);
     }
 
-    internal void Gather(Transform target)
+    internal void DrawPortrait(CommandBuffer buffer, Quaternion rotation, float glint)
     {
-        if (Collected) return;
-        gatherStart = Position;
-        gatherTarget = target;
-        gatheredAt = Time.unscaledTime;
+        if (goldMaterial.HasProperty("_Portrait")) goldMaterial.SetFloat("_Portrait",1);
+        if (goldMaterial.HasProperty("_Glow")) goldMaterial.SetFloat("_Glow",1f+.20f*glint);
+        buffer.DrawMesh(grainMesh, Matrix4x4.TRS(Vector3.forward,rotation,Vector3.one), goldMaterial, 0, 0);
     }
 
     private void LateUpdate() => Animate();
@@ -118,26 +113,11 @@ public sealed class GardenRiceGrain : MonoBehaviour
     private void Animate()
     {
         bool show = visibleRule == null || visibleRule();
-        if (!Collected && body.gameObject.activeSelf != show)
+        if (body.gameObject.activeSelf != show)
             body.gameObject.SetActive(show);
         if (!body.gameObject.activeInHierarchy) return;
 
         float clock = Time.unscaledTime;
-        if (Collected)
-        {
-            float t = Mathf.Clamp01((clock - gatheredAt) / GatherSeconds);
-            float ease = Mathf.SmoothStep(0f, 1f, t);
-            Vector3 destination = gatherTarget ? gatherTarget.position + Vector3.up * .54f : gatherStart + Vector3.up * .45f;
-            transform.position = Vector3.Lerp(gatherStart, destination, ease) + Vector3.up * (.24f * Mathf.Sin(Mathf.PI * t));
-            body.localScale = Vector3.one * (1f - ease);
-            if (view)
-            {
-                body.rotation = view.transform.rotation * Quaternion.Euler(-8f, clock * 320f, -31f);
-            }
-            if (t >= 1f) Destroy(gameObject);
-            return;
-        }
-
         float bob = Mathf.Sin(clock * 2.6f + phase) * .048f;
         float sway = Mathf.Cos(clock * 1.7f + phase) * .016f;
         transform.position = restPosition + new Vector3(sway, bob, 0f);

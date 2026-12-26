@@ -20,6 +20,11 @@ public sealed partial class GardenPuzzle
         Debug.Log($"GARDEN FONT {Chapter + 5}: {interfaceFont.name} ({string.Join(", ", interfaceFont.fontNames)})");
         Directory.CreateDirectory(directory);
         yield return new WaitForSecondsRealtime(1);
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-garden-audit-rice") >= 0)
+        {
+            yield return AuditRicePickup(directory);
+            yield break;
+        }
         if (!viewRig || viewRig.VisibleDistantIslands != 3)
         {
             Fail("Three distant islands should be inside the camera's far viewing range");
@@ -199,6 +204,53 @@ public sealed partial class GardenPuzzle
         string finish = Chapter == 1 ? "matte" : "original";
         Debug.Log($"GARDEN ARCHITECTURE {Chapter+5}: {pieces.Count}/{expected} finished meshes, {stairs} {finish} stair sections");
         return pieces.Count == expected && stairs > 0;
+    }
+
+    private IEnumerator AuditRicePickup(string directory)
+    {
+        var grain = chapterRiceGrains[0];
+        if (!grain || !grain.CanCollect || ChapterGrainCount(Chapter) != 0)
+        { Fail("First grain is not available"); yield break; }
+        yield return SaveImage(directory,"rice-before");
+        Vector2 hit = View.WorldToScreenPoint(grain.Position);
+        if (!HandleGardenPointer(hit,0) || !HandleGardenPointer(hit,2) || !ShowingRice ||
+            !ricePortrait.IsCreated() || ChapterGrainCount(Chapter) != 1)
+        { Fail("Tap did not open the rice portrait or save the grain"); yield break; }
+
+        Vector3 feet = chicken.transform.position;
+        CollectRiceGrain(0);
+        foreach (float t in new[] { .24f,.48f,.80f,1.23f })
+        {
+            while (riceAge < t && ShowingRice) yield return null;
+            if (!ShowingRice || chicken.transform.position != feet || ChapterGrainCount(Chapter) != 1)
+            { Fail("Missing rice portrait, extra collection or movement during presentation"); yield break; }
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(directory,$"rice-{Mathf.RoundToInt(t*100):D3}.png"));
+        }
+        yield return new WaitWhile(() => ShowingRice);
+        if (!riceChimed || viewRig.showingPickup || chapterRiceGrains[0] || ChapterGrainCount(Chapter) != 1)
+        { Fail("Grain did not settle in the book"); yield break; }
+        yield return SaveImage(directory,"rice-after");
+        if (Chapter == 1)
+        {
+            // The second grain unlocks after speaking with the keeper.
+            if (chapterRiceGrains[1].CanCollect || !AuditRouteDot(observation, keeperLight))
+            { Fail("Unexpected access on the west shore or blocked route"); yield break; }
+            yield return new WaitWhile(() => moving);
+            yield return AuditCompleteKeeperDialogue();
+            yield return new WaitForSecondsRealtime(.85f);
+            CollectRiceGrain(1);
+            if (!ShowingRice || ChapterGrainCount(Chapter) != 2)
+            { Fail("The second grain did not get its own presentation"); yield break; }
+            yield return new WaitForSecondsRealtime(.18f);
+            riceFastForward = true;
+            float deadline = Time.unscaledTime + .65f;
+            while (ShowingRice && Time.unscaledTime < deadline) yield return null;
+            if (ShowingRice || !riceChimed || viewRig.showingPickup || ChapterGrainCount(Chapter) != 2)
+            { Fail("Skipping pickup lost a grain or left movement blocked"); yield break; }
+            Debug.Log("RICE SKIP PASSED");
+        }
+        Debug.Log("RICE TAP PASSED");
+        Application.Quit();
     }
 
     private IEnumerator AuditIslandReturn()

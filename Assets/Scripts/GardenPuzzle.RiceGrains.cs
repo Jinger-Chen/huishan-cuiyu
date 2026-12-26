@@ -106,7 +106,7 @@ public sealed partial class GardenPuzzle
 
     private void TickRiceGrains()
     {
-        if (!chicken || finished || GardenUiOpen || (viewRig && viewRig.FishEyeActive)) return;
+        if (!chicken || finished || mechanismCaptured || GardenUiOpen || (viewRig && viewRig.FishEyeActive)) return;
         Vector3 walkerPos = chicken.transform.position + Vector3.up * .42f;
         for (int i = 0; i < GrainsPerChapter; i++)
         {
@@ -115,7 +115,10 @@ public sealed partial class GardenPuzzle
             Vector3 delta = grain.Position - walkerPos;
             float planarSq = delta.x * delta.x + delta.z * delta.z;
             if (planarSq <= .48f * .48f && Mathf.Abs(delta.y) <= .75f)
+            {
                 CollectRiceGrain(i);
+                return;
+            }
         }
     }
 
@@ -152,13 +155,11 @@ public sealed partial class GardenPuzzle
     {
         if (index < 0 || index >= GrainsPerChapter) return;
         GardenRiceGrain grain = chapterRiceGrains[index];
-        if (!grain || grain.Collected) return;
+        if (ShowingRice || !grain || !grain.CanCollect || (collectedRiceGrains & ChapterGrainBit(index)) != 0) return;
         collectedRiceGrains |= ChapterGrainBit(index);
         if (verify) Debug.Log($"RICE PICKUP {Chapter + 5}/{index + 1}: feet={chicken.transform.position:F3}, grain={grain.Position:F3}");
-        grain.Gather(chicken ? chicken.transform : transform);
+        chapterRiceGrains[index] = null;
         SaveRiceGrains();
-        PlayChime(2);
-        int chapterCollected = ChapterGrainCount(Chapter);
-        ShowRouteFeedback($"收下發光米粒（{chapterCollected}/{GrainsPerChapter}）", 2.4f);
+        BeginRicePickup(grain);
     }
 }

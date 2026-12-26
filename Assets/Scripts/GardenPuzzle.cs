@@ -223,6 +223,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
 
     private void OnDestroy()
     {
+        DisposeRiceLens();
         DisposeRouteSounds();
         if (caveFade) Destroy(caveFade);
         if (caveBeamMaterial) Destroy(caveBeamMaterial);
@@ -244,6 +245,11 @@ public sealed partial class GardenPuzzle : MonoBehaviour
 
     private void Update()
     {
+        if (ShowingRice)
+        {
+            TickRicePickup();
+            return;
+        }
         if (viewRig) viewRig.reading = GardenUiOpen && !keeperDialogueOpen;
         if (!verify && Input.GetKeyDown(KeyCode.R) && !GardenUiOpen)
         {
@@ -268,6 +274,7 @@ public sealed partial class GardenPuzzle : MonoBehaviour
         }
         UpdateCues();
         TickRiceGrains();
+        if (ShowingRice) return;
         if (Chapter == 0) TickWaterGaps();
         switch (Chapter)
         {

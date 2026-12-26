@@ -367,7 +367,9 @@ public sealed partial class GardenPuzzle
                 floor = WalkFloor(point, mechanism);
                 chicken.PlaceOnRoute(floor, point - previous, Time.deltaTime);
                 distance = next;
-                yield return null;
+                // Wait even on the last stride, before an arrival can open
+                // a dialogue, enter the fish camera or trigger a scene change.
+                do { yield return null; } while (ShowingRice);
             }
 
             int endpoint = leg.rail.Endpoint(distance);

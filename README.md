@@ -19,7 +19,9 @@
 
 [查看四景拾米路线图](Docs/rice-routes.png) · [调整米粒位置](Assets/Scripts/GardenPuzzle.RiceGrains.cs)
 
-每景有 3 粒，沿路靠近即可拾取。米粒随对应道路开放，收集顺序自由。知鱼桥别漏掉西岸临水阶，寻诗径可以先去东崖再折返上山，涵光洞记得从下层檐廊继续登楼。旧存档会保留已经拾取的米粒。
+每景有 3 粒，沿路靠近会自动拾取，停下时也能点选看得见的米粒。米粒随对应道路开放，收集顺序自由。知鱼桥别漏掉西岸临水阶，寻诗径可以先去东崖再折返上山，涵光洞记得从下层檐廊继续登楼。旧存档会保留已经拾取的米粒。
+
+每次拾取会播放约 1.4 秒的[米粒特写](Assets/Scripts/GardenPuzzle.RicePickup.cs)。米粒从原处飞到画面中央，轻响时点亮下方一格，再飞回顶部计数。点一下、按空格或 Esc 可快速收起。行走中拾取会自动走完刚才选的路。正常游玩在特写开始前就保存收集进度。
 
 调位置时，`PlaceGrain` 的四个参数依次是存档槽位、起点、终点和沿这段路走过的比例。路线图的数字为示范拾取顺序，存档槽位保持原有编号。用 `-garden-fresh-preview` 启动 Mac 版本可以从头试玩，不读写游园册进度。
 
@@ -50,6 +52,8 @@
 [铺阶脚本](Assets/Scripts/GardenPuzzle.Paving.cs) 按原模型的水平踏面临时切分石板，给切口补面。每级的起始时间由 `StoneTime` 按场景坐标计算，[着色器](Assets/GardenData/Shaders/GardenGrowth.shader) 控制落差。完成后恢复原网格和材质，再启用白点和可行走的碰撞面。更换模型或改名后，请复查各段的识别数量、顺序和拐角。知鱼桥的山体分段在 [BridgeTerraces](Assets/Scripts/GardenPuzzle.BridgeStages.cs)，其中三个落位时间也用于[石材音效](Assets/Scripts/GardenPuzzle.RouteAudio.cs)。
 
 独立的植被生长和石阶出现动画共用 `TrailRevealSpeed`，当前值为 `0.80f`。每级石板的动作、相邻两级的间隔和植被的生长用时都变为原来的 1.25 倍。涵光洞暗阶的显现也随之放慢，光束移开后的隐去速度保持原样。山体、建筑、随地形一起移动的草皮、瀑布、镜头和行走仍用原速。
+
+用 `-garden-audit <空目录> -garden-record-from-bridge -garden-audit-rice` 可单测知鱼桥的拾取特写。检查目录里的分阶段截图，以及日志中的 `RICE TAP PASSED` 和 `RICE SKIP PASSED`。测试先点桥上的米粒，再与守境人对话，解锁西岸的米粒并快速收起第二次特写。
 
 运行 Mac 构建时加上 `-garden-audit <空目录>` 可检查四景通行。日志应出现各段的 `PAVING` 记录和 `GARDEN ALL CHAPTERS PASSED`。单测知鱼桥时另加 `-garden-record-from-bridge -garden-audit-bridge-only`。再用独立的空目录并加上 `-garden-island-revisit` 可验证已有印记时往返过桥，检查 `ISLAND REVISIT PASSED 6`。首次测试走柳岸，重访测试走山脊并往返望台，均应出现 `TRAIL PASSED` 及 `cave=15`。
 

@@ -10,7 +10,7 @@ public sealed class GardenOrbit : MonoBehaviour
     public float arm = 30;
     public Vector3[] outline;
     public bool IsDragging { get; private set; }
-    internal bool reading;
+    internal bool reading, showingPickup;
     private float easeTime, easeLength;
     internal void EaseIntoView(float seconds)
     {
@@ -77,6 +77,7 @@ public sealed class GardenOrbit : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (showingPickup) return;
         if (FishEyeActive)
         {
             if (!rider || !rider.isActiveAndEnabled) ClearFishEye();

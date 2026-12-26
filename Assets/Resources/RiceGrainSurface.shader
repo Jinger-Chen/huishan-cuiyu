@@ -2,6 +2,7 @@ Shader "Huishan/RiceGrain"
 {
     Properties
     {
+        [HideInInspector] _Portrait ("Close-up", Float) = 0
         _Glow ("Glow intensity", Range(0.5, 2.5)) = 1.05
     }
     SubShader
@@ -17,7 +18,7 @@ Shader "Huishan/RiceGrain"
             #pragma fragment Frag
             #include "UnityCG.cginc"
 
-            half _Glow;
+            half _Glow, _Portrait;
 
             struct AppData
             {
@@ -79,6 +80,11 @@ Shader "Huishan/RiceGrain"
                 half edgeSpark = pow(saturate(1.0h - abs(vn.z)), 2.4h) * shadowSide;
                 body += half3(1.00h, 0.82h, 0.32h) * (edgeSpark * 0.24h);
 
+                // Preserve the amber midtones when the close-up passes
+                // through a second sRGB surface in the interface.
+                #ifndef UNITY_COLORSPACE_GAMMA
+                if (_Portrait > 0.5h) body = GammaToLinearSpace(body);
+                #endif
                 return half4(body * _Glow, 1.0h);
             }
             ENDCG

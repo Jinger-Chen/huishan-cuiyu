@@ -62,14 +62,33 @@ public sealed partial class GardenPuzzle
         Rect viewport = View.pixelRect;
         if (viewport.width < 1 || viewport.height < 1) return;
 
+        uiScale = Mathf.Min(viewport.height / 770f, viewport.width / 850f);
+        PrepareStyles();
+        float width = viewport.width / uiScale;
+        float height = viewport.height / uiScale;
+        const float margin = 38;
+        Rect toggle = new(width - margin - 108, 29, 108, 34);
+        Rect soundTest = new(toggle.x - 52, toggle.y, 45, toggle.height);
+        Rect music = new(soundTest.x - 100, toggle.y, 90, toggle.height);
+        Rect atmosphereToggle = new(music.x - 173, toggle.y, 155, toggle.height);
+        Rect lookToggle = new(atmosphereToggle.x - 111, toggle.y, 102, toggle.height);
+        Rect grainHud = new(lookToggle.x - 98, toggle.y, 88, toggle.height);
+        Rect column = new(margin, height * .16f, Mathf.Min(480, width * .39f - margin), height * .77f);
+
         Event input = Event.current;
         int captureControl = GUIUtility.GetControlID(FocusType.Passive);
         if (viewRig && viewRig.FishEyeActive && !GardenUiOpen)
         {
-            uiScale = Mathf.Min(viewport.height / 770f, viewport.width / 850f);
-            PrepareStyles();
             GUI.BeginGroup(new Rect(viewport.x, Screen.height - viewport.yMax, viewport.width, viewport.height));
-            DrawFishControls(viewport.height / uiScale);
+            DrawFishControls(height);
+            GUI.EndGroup();
+            return;
+        }
+        // Suppress the regular controls until the pickup has left the frame.
+        if (ShowingRice)
+        {
+            GUI.BeginGroup(new Rect(viewport.x, Screen.height - viewport.yMax, viewport.width, viewport.height));
+            DrawRicePickup(viewport,grainHud);
             GUI.EndGroup();
             return;
         }
@@ -102,19 +121,6 @@ public sealed partial class GardenPuzzle
             HandleKeeperKeys(input);
             if (!keeperDialogueOpen) HandleBookKey(input);
         }
-        uiScale = Mathf.Min(viewport.height / 770f, viewport.width / 850f);
-        PrepareStyles();
-        float width = viewport.width / uiScale;
-        float height = viewport.height / uiScale;
-        const float margin = 38;
-        Rect toggle = new(width - margin - 108, 29, 108, 34);
-        Rect soundTest = new(toggle.x - 52, toggle.y, 45, toggle.height);
-        Rect music = new(soundTest.x - 100, toggle.y, 90, toggle.height);
-        Rect atmosphereToggle = new(music.x - 173, toggle.y, 155, toggle.height);
-        Rect lookToggle = new(atmosphereToggle.x - 111, toggle.y, 102, toggle.height);
-        Rect grainHud = new(lookToggle.x - 98, toggle.y, 88, toggle.height);
-        Rect column = new(margin, height * .16f, Mathf.Min(480, width * .39f - margin), height * .77f);
-
         GUI.BeginGroup(new Rect(viewport.x, Screen.height - viewport.yMax, viewport.width, viewport.height));
         bool overToggle = Hover(toggle);
         bool overSound = !GardenUiOpen && Hover(soundTest);
