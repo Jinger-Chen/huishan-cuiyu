@@ -4,6 +4,7 @@ Shader "Huishan/Poetry Mist Depth"
     SubShader
     {
         Tags { "Queue"="Transparent-33" "RenderType"="Transparent" "IgnoreProjector"="True" }
+        Cull Off
         Pass
         {
             ColorMask 0

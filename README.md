@@ -27,10 +27,11 @@
 
 ## 米白折纸小鸡
 
-四景的翠羽共用同一个预制体。当前外观来自 [PaperChick.glb](Art/Models/PaperChick/PaperChick.glb)，[同目录](Art/Models/PaperChick)保留 Blender 源文件与 FBX。游戏沿用原有角色高度、脚下接触影、路径和碰撞控制。身躯、头、左右腿和左右翅膀各自保留折面，腿与翅膀沿模型原有的轴心运动。
+四景的翠羽共用同一个预制体。当前外观来自 [PaperChick.glb](Art/Models/PaperChick/PaperChick.glb)，[同目录](Art/Models/PaperChick)保留 Blender 源文件与 FBX。四景按原来的脚下接触影、路径和碰撞控制行走。头部主体仍高 1.04，头顶折角另高 0.10。身躯、头、左右腿和左右翅膀各自保留折面，腿与翅膀沿模型原有的轴心运动。
 
+- 模型共 136 个三角面。身躯 46 面、头部 34 面、每只翅膀 8 面、每条腿 20 面。头部新增的 18 面用于短喙与额头折面、两折纸冠和墨点眼。它们和身体共用同一种纸，色彩来自 Blender 的面角颜色 PaperTint，导出后对应 GLB 的 COLOR_0。
 - 纸色和纤维强度在 [IvoryPaper.mat](Assets/GardenData/PaperChick/IvoryPaper.mat) 调整。[纸张着色器](Assets/GardenData/Shaders/IvoryPaper.shader)会随灯光和昼夜变化，镜头拉远后淡去细纹。
-- 直接打开场景即可使用已生成的模型。更新造型时保留 PaperChick 下的 Body、Head、Leg.L、Leg.R、Wing.L、Wing.R 六个独立部件与轴心。应用旋转与缩放后按当前格式导出带法线和 16 位索引的 GLB，替换美术目录中的同名文件。运行 **Garden → Update PaperChick from GLB**，提交预制体和生成的网格。无需重存四个场景。
+- 直接打开场景即可使用已生成的模型。更新造型时保留 PaperChick 下的 Body、Head、Leg.L、Leg.R、Wing.L、Wing.R 六个独立部件与轴心。应用旋转与缩放后保留纸色属性 PaperTint，按当前格式导出带法线、顶点颜色和 16 位索引的 GLB，替换美术目录中的同名文件。运行 **Garden → Update PaperChick from GLB**，提交预制体和生成的网格。无需重存四个场景。
 - 运行下方朝向测试时会一并检查六个部件、纸张材质和四个活动关节，并分别保存四景的全景和角色近景。普通试玩不触发测试镜头。
 
 ## 翠羽行走方向

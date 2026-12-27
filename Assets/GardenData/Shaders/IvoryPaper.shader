@@ -21,16 +21,24 @@ Shader "Huishan/Ivory Paper"
             #include "Lighting.cginc"
             half4 _Color;
             half _Fibre, _GardenLook;
+            struct PaperVertex
+            {
+                float4 vertex : POSITION;
+                float3 normal : NORMAL;
+                half4 tint : COLOR;
+            };
             struct Varying
             {
                 float4 pos : SV_POSITION;
                 half3 normal : TEXCOORD0;
                 float2 sheet : TEXCOORD1;
+                half3 tint : COLOR;
             };
-            Varying vert(appdata_base v)
+            Varying vert(PaperVertex v)
             {
                 Varying o;
                 o.pos = UnityObjectToClipPos(v.vertex);
+                o.tint = v.tint.rgb;
                 o.normal = UnityObjectToWorldNormal(v.normal);
                 // The folds have no UVs. Project along the local face's strongest axis
                 // so the grain follows each sheet when the wings and legs turn.
@@ -71,7 +79,7 @@ Shader "Huishan/Ivory Paper"
                 float2 q = i.sheet;
                 float grain = fibre(q*880) + .65*fibre(float2(q.x+.41*q.y,q.y-.41*q.x)*float2(240,1560));
                 grain += .38*fibre(q*218);
-                return half4(_Color.rgb * tone * (1 + _Fibre*grain), 1);
+                return half4(_Color.rgb * i.tint * tone * (1 + _Fibre*grain), 1);
             }
             ENDCG
         }

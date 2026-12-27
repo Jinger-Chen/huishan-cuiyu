@@ -17,8 +17,8 @@ Mesh:
     firstVertex: 0
     vertexCount: 24
     localAABB:
-      m_Center: {x: 0.054562137, y: 0.010114644, z: -0.016952729}
-      m_Extent: {x: 0.070517644, y: 0.041170906, z: 0.055701815}
+      m_Center: {x: 0.034881927, y: -0.013309084, z: -0.053802244}
+      m_Extent: {x: 0.052, y: 0.04, z: 0.0515}
   m_Shapes:
     vertices: []
     shapes: []
@@ -35,7 +35,7 @@ Mesh:
   m_KeepVertices: 0
   m_KeepIndices: 0
   m_IndexFormat: 0
-  m_IndexBuffer: 02000900070003000f000b00000010000c0001000600130014000400080016001200050015000d00110017000a000e00y
+  m_IndexBuffer: 02000900070003000f000b00000010000c0001000400110014000500080015001200060016000d00130017000a000e00y
   m_VertexData:
     serializedVersion: 3
     m_VertexCount: 24
@@ -53,9 +53,9 @@ Mesh:
       format: 0
       dimension: 0
     - stream: 0
-      offset: 0
-      format: 0
-      dimension: 0
+      offset: 24
+      format: 2
+      dimension: 4
     - stream: 0
       offset: 0
       format: 0
@@ -96,8 +96,8 @@ Mesh:
       offset: 0
       format: 0
       dimension: 0
-    m_DataSize: 576
-    _typelessdata: 900e363ca0b9ba3b5db71e3d7f4020bef57a70bf0d359c3e900e363ca0b9ba3b5db71e3df0c752bf275f043fbf806f3e900e363ca0b9ba3b5db71e3dfc81843df47a563fa5c70a3f900e363ca0b9ba3b5db71e3d4156213f4cea07bf7607113f2c60873c3cb6103d3014fcbbe6699cbe326c463f6c970dbf2c60873c3cb6103d3014fcbbb33113bfbc35193f14d10ebf2c60873c3cb6103d3014fcbbf0c752bf275f043fbf806f3e2c60873c3cb6103d3014fcbbfc81843df47a563fa5c70a3fea14003ecc10523dd98e39bde6699cbe326c463f6c970dbfea14003ecc10523dd98e39bdfc81843df47a563fa5c70a3fea14003ecc10523dd98e39bd63c9f43eab42adbed07c4fbfea14003ecc10523dd98e39bd4156213f4cea07bf7607113fdae8733db469febc40104bbd7f4020bef57a70bf0d359c3edae8733db469febc40104bbd4b1bd1be9dcb32bf947416bfdae8733db469febc40104bbd63c9f43eab42adbed07c4fbfdae8733db469febc40104bbd4156213f4cea07bf7607113f20b582bc60b71ebc1764b8bc7f4020bef57a70bf0d359c3e20b582bc60b71ebc1764b8bc4b1bd1be9dcb32bf947416bf20b582bc60b71ebc1764b8bcb33113bfbc35193f14d10ebf20b582bc60b71ebc1764b8bcf0c752bf275f043fbf806f3ef8622a3d806195bae8cb94bde6699cbe326c463f6c970dbff8622a3d806195bae8cb94bd4b1bd1be9dcb32bf947416bff8622a3d806195bae8cb94bdb33113bfbc35193f14d10ebff8622a3d806195bae8cb94bd63c9f43eab42adbed07c4fbf
+    m_DataSize: 672
+    _typelessdata: bc41b33cf0fc95bc40e116bb177a96bee38163bf452cb43effffffffbc41b33cf0fc95bc40e116bbfd6e00bf9cb6913eab1f513fffffffffbc41b33cf0fc95bc40e116bb043c1d3f71adb83e7eaf333fffffffffbc41b33cf0fc95bc40e116bb4eeb503ff1e490be34ff003fffffffff207d923c88ec903c70bd8dbcfd6e00bf9cb6913eab1f513fffffffff207d923c88ec903c70bd8dbc8d1f02bf3d003e3f91a3dfbeffffffff207d923c88ec903c70bd8dbc95970dbf2d3e373f6843dabeffffffff207d923c88ec903c70bd8dbc043c1d3f71adb83e7eaf333fffffffff27efb13de8a6da3c148ea8bd8d1f02bf3d003e3f91a3dfbeffffffff27efb13de8a6da3c148ea8bd043c1d3f71adb83e7eaf333fffffffff27efb13de8a6da3c148ea8bd29ad1e3f26e7d2be99fd2abfffffffff27efb13de8a6da3c148ea8bd4eeb503ff1e490be34ff003fffffffff00514c3da05a5abdc3d589bd177a96bee38163bf452cb43effffffff00514c3da05a5abdc3d589bddefb0dbf5d7151bf37731bbeffffffff00514c3da05a5abdc3d589bd29ad1e3f26e7d2be99fd2abfffffffff00514c3da05a5abdc3d589bd4eeb503ff1e490be34ff003fffffffff323b8cbcf0d27abcf5a8dfbc177a96bee38163bf452cb43effffffff323b8cbcf0d27abcf5a8dfbcfd6e00bf9cb6913eab1f513fffffffff323b8cbcf0d27abcf5a8dfbc95970dbf2d3e373f6843dabeffffffff323b8cbcf0d27abcf5a8dfbcdefb0dbf5d7151bf37731bbeffffffff30d5cb3c9c19f0bcb4a8d7bd8d1f02bf3d003e3f91a3dfbeffffffff30d5cb3c9c19f0bcb4a8d7bd95970dbf2d3e373f6843dabeffffffff30d5cb3c9c19f0bcb4a8d7bddefb0dbf5d7151bf37731bbeffffffff30d5cb3c9c19f0bcb4a8d7bd29ad1e3f26e7d2be99fd2abfffffffff
   m_CompressedMesh:
     m_Vertices:
       m_NumItems: 0
@@ -151,8 +151,8 @@ Mesh:
       m_BitSize: 0
     m_UVInfo: 0
   m_LocalAABB:
-    m_Center: {x: 0.054562137, y: 0.010114644, z: -0.016952729}
-    m_Extent: {x: 0.070517644, y: 0.041170906, z: 0.055701815}
+    m_Center: {x: 0.034881927, y: -0.013309084, z: -0.053802244}
+    m_Extent: {x: 0.052, y: 0.04, z: 0.0515}
   m_CookingOptions: 30
   m_PreBakeConvexCollisionMesh: 0
   m_PreBakeTriangleCollisionMesh: 0

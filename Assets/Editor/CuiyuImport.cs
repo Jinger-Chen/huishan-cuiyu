@@ -12,15 +12,16 @@ public static class CuiyuImport
     private const string Source = "Art/Models/PaperChick/PaperChick.glb";
     private const string Prefab = "Assets/GardenData/Cuiyu/Cuiyu.prefab";
     private const string Output = "Assets/GardenData/PaperChick";
-    private const float BirdHeight = 1.04f;
+    // Keep the paper head at 1.04 units. Two folded tips rise another 0.10 above it.
+    private const float BirdHeight = 1.14f;
 
 #pragma warning disable 0649
     [Serializable] private class Model { public Node[] nodes; public Part[] meshes; public Accessor[] accessors; public BufferView[] bufferViews; }
     [Serializable] private class Node { public string name; public int mesh; public int[] children; public float[] translation, rotation, scale, matrix; }
     [Serializable] private class Part { public Primitive[] primitives; }
     [Serializable] private class Primitive { public Attributes attributes; public int indices; }
-    [Serializable] private class Attributes { public int POSITION, NORMAL; }
-    [Serializable] private class Accessor { public int bufferView, byteOffset, count, componentType; public string type; }
+    [Serializable] private class Attributes { public int POSITION, NORMAL, COLOR_0; }
+    [Serializable] private class Accessor { public int bufferView, byteOffset, count, componentType; public string type; public bool normalized; }
     [Serializable] private class BufferView { public int byteOffset, byteLength, byteStride; }
 #pragma warning restore 0649
 
@@ -61,6 +62,19 @@ public static class CuiyuImport
             return a.count;
         }
         Vector3 Vertex() => new(-f.ReadSingle(), f.ReadSingle(), f.ReadSingle());
+        // Blender exports PaperTint as normalized linear RGBA per face corner.
+        // Reuse the same paper draw for the ink dots, folded beak and crest.
+        Color32[] PaperTint(int slot, int count)
+        {
+            if (slot == 0 && src.accessors[0].type == "VEC3") return null; // untinted original
+            var attribute = src.accessors[slot];
+            if (!attribute.normalized || Seek(slot, 5123, "VEC4", 8) != count)
+                throw new InvalidDataException("Expected one normalized unsigned-short PaperTint per vertex.");
+            byte Channel() => (byte)((f.ReadUInt16() + 128) / 257);
+            var tint = new Color32[count];
+            for (int i = 0; i < count; i++) tint[i] = new Color32(Channel(), Channel(), Channel(), Channel());
+            return tint;
+        }
         // The six children in this export are siblings with authored local
         // hinges. Reflect X and reverse winding to keep the beak along +Z.
         var rig = src.nodes.Single(node => node.name == "PaperChick");
@@ -110,6 +124,7 @@ public static class CuiyuImport
                 if (exists) mesh.Clear(); else mesh = new Mesh { name = name };
                 mesh.vertices = points;
                 mesh.normals = normals;
+                mesh.colors32 = PaperTint(p.attributes.COLOR_0, points.Length);
                 mesh.triangles = triangles;
                 if (!exists) AssetDatabase.CreateAsset(mesh, path);
                 EditorUtility.SetDirty(mesh);
