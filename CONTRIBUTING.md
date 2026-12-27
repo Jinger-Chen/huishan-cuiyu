@@ -22,7 +22,7 @@
 
 - 在 Unity 的 Project 窗口移动、重命名和删除资源。保留 `Visible Meta Files` 和 `Force Text`。
 - `Assets/Generated` 里有场景实际引用的资源，请保留。构建输出放到 `Builds/`，截图或短视频可以附在 Issue 和 Pull Request 中。
-- 日常 Mac 构建使用 **Garden → Build light guide for Mac**。`CuiyuImport.BuildMac` 会先重新安装角色并保存四个场景，仅在需要更新翠羽模型时使用。
+- 日常 Mac 构建使用 **Garden → Build light guide for Mac**。`CuiyuImport.BuildMac` 会先从美术目录的 PaperChick.glb 更新四关共用的角色预制体，再构建 Mac 游戏。
 - 遇到 `.unity`、`.prefab` 或 `.meta` 冲突时，先保留双方分支，和另一位编辑者逐项确认。不要整份覆盖或强推 `main`。
 
 ## 查看和恢复版本

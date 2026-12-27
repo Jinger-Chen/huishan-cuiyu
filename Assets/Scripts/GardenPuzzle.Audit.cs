@@ -44,9 +44,29 @@ public sealed partial class GardenPuzzle
         Transform bird = chicken.transform;
         Vector3 first = Vector3.ProjectOnPlane(road.points[1] - road.points[0], Vector3.up);
         float entrance = Vector3.Angle(bird.forward, first);
+        var sheet = chicken.leftFoot.parent;
+        var head = sheet ? sheet.Find("Head") : null;
+        var pieces = chicken.body.GetComponentsInChildren<MeshRenderer>(true);
+        if (!head || pieces.Length != 6 || sheet.Find("Foot.L") != chicken.leftFoot ||
+            sheet.Find("Foot.R") != chicken.rightFoot || !chicken.cuiyuLeftWing || !chicken.cuiyuRightWing ||
+            sheet.Find("Wing.L") != chicken.cuiyuLeftWing || sheet.Find("Wing.R") != chicken.cuiyuRightWing ||
+            Vector3.Dot((head.position - sheet.position).normalized, bird.forward) < .4f ||
+            System.Array.Exists(pieces, part => !part.sharedMaterial ||
+                part.sharedMaterial.shader.name != "Huishan/Ivory Paper" || !part.sharedMaterial.shader.isSupported))
+        { Fail($"PaperChick rig mismatch: head={head}, pieces={pieces.Length}, parent={sheet}, left wing={chicken.cuiyuLeftWing}"); yield break; }
+        Debug.Log($"PAPER CHICK {Chapter+5}: six paper folds and four hinges verified");
         Debug.Log($"FACING ENTRY {Chapter+5}: angle={entrance:F2}, forward={bird.forward}, road={first.normalized}");
         yield return SaveImage(directory, $"entry-{Chapter+5}");
         filming = true;
+        captureLandscape = true;
+        // Close-ups use the actual chapter light and route orientation.
+        float angle = Mathf.DeltaAngle(View.transform.eulerAngles.y, bird.eulerAngles.y);
+        float side = Chapter switch { 0 => -117, 1 => 135, 2 => 68, _ => -68 };
+        viewRig.SetKeeperView(bird.position + Vector3.up*.51f, .98f, angle + side, Chapter == 1 ? -12f : 3f, true);
+        yield return new WaitForSecondsRealtime(.85f);
+        yield return SaveImage(directory, $"paper-{Chapter+5}");
+        viewRig.ClearKeeperView();
+        captureLandscape = false;
         foreach (int rate in new[] { 30, 60, 120, 144 })
         {
             Time.captureDeltaTime = 1f / rate;

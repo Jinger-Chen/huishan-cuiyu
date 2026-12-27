@@ -25,6 +25,14 @@
 
 在 Mac 上构建后，执行 `Tools/make-scene-preview.sh "/完整路径/游戏.app" cave` 生成第四景入口。把 `cave` 换成 `poetry` 可生成第三景入口，原有的 `Tools/make-poetry-preview.sh` 仍可用。请将入口与游戏放在一起，保留本体文件名。
 
+## 米白折纸小鸡
+
+四景的翠羽共用同一个预制体。当前外观来自 [PaperChick.glb](Art/Models/PaperChick/PaperChick.glb)，[同目录](Art/Models/PaperChick)保留 Blender 源文件与 FBX。游戏沿用原有角色高度、脚下接触影、路径和碰撞控制。身躯、头、左右腿和左右翅膀各自保留折面，腿与翅膀沿模型原有的轴心运动。
+
+- 纸色和纤维强度在 [IvoryPaper.mat](Assets/GardenData/PaperChick/IvoryPaper.mat) 调整。[纸张着色器](Assets/GardenData/Shaders/IvoryPaper.shader)会随灯光和昼夜变化，镜头拉远后淡去细纹。
+- 直接打开场景即可使用已生成的模型。更新造型时保留 PaperChick 下的 Body、Head、Leg.L、Leg.R、Wing.L、Wing.R 六个独立部件与轴心。应用旋转与缩放后按当前格式导出带法线和 16 位索引的 GLB，替换美术目录中的同名文件。运行 **Garden → Update PaperChick from GLB**，提交预制体和生成的网格。无需重存四个场景。
+- 运行下方朝向测试时会一并检查六个部件、纸张材质和四个活动关节，并分别保存四景的全景和角色近景。普通试玩不触发测试镜头。
+
 ## 翠羽行走方向
 
 开场时，翠羽面向主路的第一段。行走时以脚下实际移动的水平方向为准，转动镜头不会改变朝向。小转弯可以边走边转，折返时先原地转身，朝向和去路相差不超过 30° 才迈步。乘云时保留原有的环顾动作，对话时看向守境人。

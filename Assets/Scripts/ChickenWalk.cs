@@ -180,12 +180,14 @@ public sealed class ChickenWalk : MonoBehaviour
             rightFoot.localPosition = rightRest + new Vector3(0, Mathf.Max(0, -step)*.067f, -step*.12f) * stride;
             return;
         }
-        // Apply the original walk cadence to the new ankle and wing pivots.
-        // Rotate the complete legs around the hip joint rather than pulling them from the shell.
-        leftFoot.localRotation = leftFootRest * Quaternion.Euler(step * 14 * stride, 0, 0);
-        rightFoot.localRotation = rightFootRest * Quaternion.Euler(-step * 14 * stride, 0, 0);
-        cuiyuLeftWing.localRotation = leftWingRest * Quaternion.Euler(0, 0, (3 - 3 * step) * stride);
-        cuiyuRightWing.localRotation = rightWingRest * Quaternion.Euler(0, 0, (-3 - 3 * step) * stride);
+        // PaperChick has long folded toes. Limit hip pitch so the lowest tip
+        // clears the tread, and rock the open wings gently around their own folds.
+        float pitch = 11f * step * stride;
+        leftFoot.localRotation = leftFootRest * Quaternion.Euler(pitch, 0, 0);
+        rightFoot.localRotation = rightFootRest * Quaternion.Euler(-pitch, 0, 0);
+        float lift = 3f * Mathf.Sin(2 * gait - .55f);
+        cuiyuLeftWing.localRotation = leftWingRest * Quaternion.Euler(0, 0, (-lift - 2 * step) * stride);
+        cuiyuRightWing.localRotation = rightWingRest * Quaternion.Euler(0, 0, (lift - 2 * step) * stride);
     }
 
     private void UpdateCamera()
