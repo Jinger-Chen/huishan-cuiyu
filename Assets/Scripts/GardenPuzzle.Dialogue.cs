@@ -295,7 +295,7 @@ public sealed partial class GardenPuzzle
         // Give the two silhouettes room on the bridge without moving the player's stop.
         Vector3 standingKeeper = Chapter == 1 ? keeperPivot + Vector3.left * .56f : keeperPivot;
         Vector3 towardKeeper = Vector3.ProjectOnPlane(standingKeeper - feet, Vector3.up);
-        chicken.PlaceOnRoute(feet, towardKeeper, 1);
+        chicken.PlaceOnRoute(feet, towardKeeper);
         if (keeperModel && towardKeeper.sqrMagnitude > .001f)
         {
             // The shared model faces local -Z.

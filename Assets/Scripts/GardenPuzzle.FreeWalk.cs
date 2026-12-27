@@ -105,6 +105,13 @@ public sealed partial class GardenPuzzle
                 walkRails[i] = new WalkRail(paths[i], stops);
         }
         cursor = new WalkSpot(0);
+        // The first serialized path can be a side trip (west bank, pond).
+        int firstStop = Chapter switch { 0 => station, 1 => observation, 2 => PoetryLowTurn, _ => 1 };
+        WalkRail entry = System.Array.Find(walkRails, r => OtherEnd(r.path, 0) == firstStop);
+        Vector3 start = stops[0].position;
+        Vector3 next = entry == null ? stops[firstStop].position
+            : entry.path.from == 0 ? entry.points[1] : entry.points[^2];
+        chicken.PlaceOnRoute(start, next - start);
     }
 
     // Ray hits distinguish walkways that overlap on screen when the island is rotated.
@@ -322,7 +329,7 @@ public sealed partial class GardenPuzzle
             Vector3 point = cursor.rail != null
                 ? WalkFloor(cursor.rail.Sample(cursor.metres), cursor.rail.path.onMechanism)
                 : stops[cursor.stop].position;
-            chicken.PlaceOnRoute(point, Vector3.zero, 1);
+            chicken.PlaceOnRoute(point);
             if (cursor.rail != null)
             {
                 int endpoint = cursor.rail.Endpoint(cursor.metres);
@@ -357,9 +364,9 @@ public sealed partial class GardenPuzzle
             if (Chapter == 3) FrameCaveWalk(leg);
             bool mechanism = leg.rail.path.onMechanism;
             float distance = leg.start;
-            at = -1;
             if (leg.rail.path == cloudRail || leg.rail.path.portalSegment != 0)
             {
+                at = -1;
                 if (leg.rail.path == cloudRail) yield return RideCloud(leg);
                 else yield return WalkPoolPassage(leg);
                 floor = leg.rail.Sample(leg.end);
@@ -368,11 +375,15 @@ public sealed partial class GardenPuzzle
             while (distance != leg.end)
             {
                 float next = Mathf.MoveTowards(distance, leg.end, Time.deltaTime * (verify && !filming ? 15f : 2.45f));
-                Vector3 previous = leg.rail.Sample(distance);
-                Vector3 point = leg.rail.Sample(next);
+                Vector3 nextFloor = WalkFloor(leg.rail.Sample(next), mechanism);
+                if (!chicken.TryStepOnRoute(nextFloor, Time.deltaTime))
+                {
+                    yield return null;
+                    continue;
+                }
+                at = -1;
                 cursor = new WalkSpot(leg.rail, next);
-                floor = WalkFloor(point, mechanism);
-                chicken.PlaceOnRoute(floor, point - previous, Time.deltaTime);
+                floor = nextFloor;
                 distance = next;
                 // Wait even on the last stride, before an arrival can open
                 // a dialogue, enter the fish camera or trigger a scene change.
@@ -385,11 +396,11 @@ public sealed partial class GardenPuzzle
             ArriveAt(endpoint);
             if (growingIsland)
             {
-                chicken.PlaceOnRoute(floor, Vector3.zero, 1);
+                chicken.PlaceOnRoute(floor);
                 while (growingIsland) yield return null;
             }
         }
-        chicken.PlaceOnRoute(floor, Vector3.zero, 1);
+        chicken.PlaceOnRoute(floor);
         moving = false;
         travel = null;
     }

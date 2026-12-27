@@ -34,6 +34,57 @@ public sealed partial class GardenPuzzle
         return true;
     }
 
+    // Use gameplay pace, including a U-turn and sub-centimetre last steps.
+    // Fixed simulation deltas only apply to this isolated, save-free audit.
+    private IEnumerator AuditFacing(string directory)
+    {
+        int toward = Chapter switch { 0 => station, 1 => observation, 2 => PoetryLowTurn, _ => 1 };
+        WalkRail road = System.Array.Find(walkRails, r => r.path.from == 0 && r.path.to == toward);
+        if (road == null) { Fail("Missing entrance route"); yield break; }
+        Transform bird = chicken.transform;
+        Vector3 first = Vector3.ProjectOnPlane(road.points[1] - road.points[0], Vector3.up);
+        float entrance = Vector3.Angle(bird.forward, first);
+        Debug.Log($"FACING ENTRY {Chapter+5}: angle={entrance:F2}, forward={bird.forward}, road={first.normalized}");
+        yield return SaveImage(directory, $"entry-{Chapter+5}");
+        filming = true;
+        foreach (int rate in new[] { 30, 60, 120, 144 })
+        {
+            Time.captureDeltaTime = 1f / rate;
+            yield return null;
+            int samples = 0, strides = 0;
+            float worst = 0;
+            foreach (bool returning in new[] { false, true })
+            {
+                float reach = Chapter is 2 or 3 ? 1.07f : .53f;
+                if (!BeginWalk(PlanWalk(new WalkSpot(road, returning ? .043f : reach))))
+                { Fail("Cannot test the entrance walk"); yield break; }
+                int frames = 0;
+                while (moving)
+                {
+                    if (++frames > rate * 2) { Fail("Turn did not finish"); yield break; }
+                    Vector3 before = bird.position;
+                    yield return null;
+                    Vector3 step = Vector3.ProjectOnPlane(bird.position - before, Vector3.up);
+                    if (step.sqrMagnitude < 1e-9f) continue;
+                    worst = Mathf.Max(worst, Vector3.Angle(bird.forward, step));
+                    samples++;
+                    if (chicken.body.localPosition.y > .001f) strides++;
+                }
+            }
+            Debug.Log($"FACING {Chapter+5} {rate}Hz: max={worst:F1} moving={samples} stride={strides}");
+            if (entrance > 1f || worst > 46f || strides == 0)
+            { Fail("Cuiyu faces away from the route or has no walking gait"); yield break; }
+        }
+        Time.captureDeltaTime = 0;
+        filming = false;
+        if (Chapter < 3) UnityEngine.SceneManagement.SceneManager.LoadScene(Chapter + 1);
+        else
+        {
+            Debug.Log("FACING ALL CHAPTERS PASSED");
+            Application.Quit();
+        }
+    }
+
     private IEnumerator CheckGame(string directory)
     {
         if (!interfaceFont || !interfaceFont.HasCharacter('遊') || !interfaceFont.HasCharacter('冊') ||
@@ -47,6 +98,11 @@ public sealed partial class GardenPuzzle
         Directory.CreateDirectory(directory);
         yield return new WaitForSecondsRealtime(1);
         if (!CheckExitLight(false) || !CheckQuietScene()) yield break;
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-garden-audit-facing") >= 0)
+        {
+            yield return AuditFacing(directory);
+            yield break;
+        }
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-garden-poetry-route") >= 0)
         {
             if (Chapter == 3)

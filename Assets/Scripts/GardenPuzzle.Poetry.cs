@@ -213,10 +213,13 @@ public sealed partial class GardenPuzzle
                 float pace = Mathf.Lerp(1.10f, 2.18f, Mathf.SmoothStep(0,1,(remaining-.28f)/.98f));
                 float dt = Mathf.Min(Time.deltaTime,.052f);
                 float next = Mathf.MoveTowards(distance,end,dt*pace);
-                Vector3 before = leg.rail.Sample(distance);
                 Vector3 step = leg.rail.Sample(next);
+                if (!chicken.TryStepOnRoute(WalkFloor(step, false), dt))
+                {
+                    yield return null;
+                    continue;
+                }
                 cursor = new WalkSpot(leg.rail,next);
-                chicken.PlaceOnRoute(WalkFloor(step,false),(step-before).normalized,dt);
                 float inner = half == 0 ? end : towardPond ? b : a;
                 float visibility = Mathf.SmoothStep(0,1,Mathf.Abs(next-inner)/1.025f);
                 passageFade.Apply(visibility,(half == 0) != towardPond);
@@ -229,9 +232,9 @@ public sealed partial class GardenPuzzle
             arrival.Pulse();
             yield return new WaitForSecondsRealtime(.19f);
             distance = towardPond ? b : a;
-            Vector3 forward = towardPond ? new Vector3(.105f,0,-.9945f) : new Vector3(.15f,0,-.989f);
-            chicken.transform.rotation = Quaternion.LookRotation(forward);
-            chicken.PlaceOnRoute(WalkFloor(leg.rail.Sample(distance),false),Vector3.zero,1);
+            Vector3 landing = leg.rail.Sample(distance);
+            Vector3 forward = leg.rail.Sample(Mathf.MoveTowards(distance, leg.end, .1f)) - landing;
+            chicken.PlaceOnRoute(WalkFloor(landing, false), forward);
             passageFade.Apply(0,towardPond);
             yield return null;
         }
@@ -289,17 +292,21 @@ public sealed partial class GardenPuzzle
     {
         const float seconds = .46f;
         Vector3 cloudAtStart = cloudAssembly.position;
-        for (float elapsed = 0; elapsed < seconds; elapsed += Time.deltaTime)
+        float elapsed = 0;
+        while (elapsed < seconds)
         {
-            float t = elapsed / seconds;
+            float next = Mathf.Min(seconds, elapsed + Time.deltaTime);
+            float t = next / seconds;
             float stride = Mathf.SmoothStep(0, 1, t);
-            if (boarding) SetCloudPose(Vector3.Lerp(cloudAtStart, to, stride));
             Vector3 foot = Vector3.Lerp(from, to, stride) + Vector3.up * (.075f * Mathf.Sin(t * Mathf.PI));
-            chicken.PlaceOnRoute(foot, to - from, Time.deltaTime);
+            if (chicken.TryStepOnRoute(foot, Time.deltaTime))
+            {
+                if (boarding) SetCloudPose(Vector3.Lerp(cloudAtStart, to, stride));
+                elapsed = next;
+            }
             yield return null;
         }
-        if (boarding) SetCloudPose(to);
-        chicken.PlaceOnRoute(to, Vector3.zero, Time.deltaTime);
+        chicken.PlaceOnRoute(to);
     }
 
     private IEnumerator RideCloud(WalkLeg leg)
@@ -341,7 +348,7 @@ public sealed partial class GardenPuzzle
             float crest = .021f * Mathf.Sin(t * Mathf.PI * 2) * Mathf.Sin(t * Mathf.PI);
             SetCloudPose(CloudPosition(cloudHeight) + Vector3.up * (crest - dip),
                 (rising ? 1 : -1) * 1.48f * Mathf.Sin(2 * Mathf.PI * ease));
-            chicken.PlaceOnRoute(cloudAssembly.position, Vector3.zero, Time.deltaTime);
+            chicken.PlaceOnRoute(cloudAssembly.position);
             // Turn towards the open garden as the cloud lifts, then face the doorway.
             float glance = rising ? -31f * Mathf.Sin(Mathf.PI * ease) : 0f;
             chicken.transform.rotation = Quaternion.AngleAxis(glance, Vector3.up) *

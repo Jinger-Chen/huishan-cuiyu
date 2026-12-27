@@ -215,7 +215,6 @@ public sealed partial class GardenPuzzle : MonoBehaviour
         ResetWalk();
         BuildChapterRiceGrains();
         BuildExitLight();
-        chicken.PlaceOnRoute(stops[0].position, Vector3.zero, 1);
         if (Chapter == 0 && !solved) StartCoroutine(FirstSpringSound());
         string[] args = Environment.GetCommandLineArgs();
         if (Chapter == 0 && (verify || freshPreview) && Array.IndexOf(args, "-garden-preview-couplet") >= 0)

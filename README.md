@@ -25,6 +25,13 @@
 
 在 Mac 上构建后，执行 `Tools/make-scene-preview.sh "/完整路径/游戏.app" cave` 生成第四景入口。把 `cave` 换成 `poetry` 可生成第三景入口，原有的 `Tools/make-poetry-preview.sh` 仍可用。请将入口与游戏放在一起，保留本体文件名。
 
+## 翠羽行走方向
+
+开场时，翠羽面向主路的第一段。行走时以脚下实际移动的水平方向为准，转动镜头不会改变朝向。小转弯可以边走边转，折返时先原地转身，朝向和去路相差不超过 30° 才迈步。乘云时保留原有的环顾动作，对话时看向守境人。
+
+- [行走控制](Assets/Scripts/ChickenWalk.cs)的 `TryStepOnRoute` 返回 `false` 表示还在转身。这时要保留当前路程，下一帧再尝试迈步，避免跳过米粒或提前到站。[路径跟随](Assets/Scripts/GardenPuzzle.FreeWalk.cs)和[寻诗径的穿洞、上下云台](Assets/Scripts/GardenPuzzle.Poetry.cs)都使用这个方法。
+- 用 `-garden-audit <空目录> -garden-audit-facing` 可按 30、60、120、144 帧的模拟步长检查四关入口、短距离折返和步态。全部通过时日志显示 `FACING ALL CHAPTERS PASSED`。完整通关测试只需 `-garden-audit <空目录>`。
+
 ## 通关出口的光
 
 完成当前场景的开路条件后，出口的光会在约 0.6 秒内亮起。白点仍可点击，收集米粒不影响通关。水乐亭的光从瀑后洞口照向洞外，知鱼桥的光位于东峰望台下方的斜阶尽头。寻诗径补诗后，诗亭竹林侧和背岚小洞同时亮起。涵光洞的光落在最后一段石阶上方，走上石阶前移开天光会让出口光随之熄灭。

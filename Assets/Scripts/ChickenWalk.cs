@@ -46,8 +46,9 @@ public sealed class ChickenWalk : MonoBehaviour
         controller = GetComponent<CharacterController>();
         orbit = view.GetComponent<GardenOrbit>();
         cameraHome = cameraTarget = view.transform.position;
-        ResetPosition();
+        // In guided scenes the first walkable path owns both spawn and yaw.
         if (guided) controller.enabled = false;
+        else ResetPosition();
         string[] args = Environment.GetCommandLineArgs();
         int flag = Array.IndexOf(args, "-garden-qa");
         verification = flag >= 0 && flag + 1 < args.Length;
@@ -125,16 +126,43 @@ public sealed class ChickenWalk : MonoBehaviour
         Animate(transform.position - before, dt);
     }
 
-    public void PlaceOnRoute(Vector3 floor, Vector3 direction, float dt)
+    private void SetRouteFloor(Vector3 floor)
     {
-        Vector3 before = transform.position;
         transform.position = floor + Vector3.up * .025f;
-        Vector3 heading = Vector3.ProjectOnPlane(direction, Vector3.up);
-        if (heading.sqrMagnitude > .001f)
-            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(heading), 900 * dt);
         contact.gameObject.SetActive(true);
         contact.position = floor + Vector3.up * .018f;
-        Animate(direction.sqrMagnitude > .001f ? transform.position - before : Vector3.zero, dt);
+    }
+
+    // Placement, conversations and riding a platform do not count as strides.
+    internal void PlaceOnRoute(Vector3 floor, Vector3 facing = default)
+    {
+        Vector3 heading = Vector3.ProjectOnPlane(facing, Vector3.up).normalized;
+        if (heading != Vector3.zero) transform.rotation = Quaternion.LookRotation(heading);
+        SetRouteFloor(floor);
+        Animate(Vector3.zero, 0);
+    }
+
+    // The caller advances its route cursor only once the feet actually move.
+    internal bool TryStepOnRoute(Vector3 floor, float dt)
+    {
+        Vector3 step = Vector3.ProjectOnPlane(floor - transform.position, Vector3.up);
+        // A normal 120 Hz stride is only about 2 cm, even less on stairs.
+        // Compare direction, never the length of a frame's travel.
+        Vector3 heading = step.normalized;
+        if (heading != Vector3.zero)
+        {
+            transform.rotation = Quaternion.RotateTowards(transform.rotation,
+                Quaternion.LookRotation(heading), 900f * dt);
+            // Round small corners while walking. Plant both feet on a U-turn.
+            if (Vector3.Dot(transform.forward, heading) < .8660254f) // 30 degrees
+            {
+                Animate(Vector3.zero, dt);
+                return false;
+            }
+        }
+        SetRouteFloor(floor);
+        Animate(step, dt);
+        return true;
     }
 
     private void Animate(Vector3 delta, float dt)
